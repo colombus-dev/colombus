@@ -12,7 +12,7 @@ from app.exceptions import (
     MlProfilerUnavailableException,
 )
 from app.models.api_model import Profile
-from app.models.parser import ParserFunction
+from app.models.parser import ParserFunction, ParserSubgraph
 from app.parsers.factory import get_parser
 from app.settings import get_settings
 
@@ -26,7 +26,7 @@ class NotebookInformation(BaseModel):
     "Groups all information about a notebook in one object"
 
     name: str
-    parser_model: Any
+    parser_model: list[ParserSubgraph]
     source_code: str
     parser_function: str
 
