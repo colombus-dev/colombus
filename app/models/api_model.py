@@ -1,7 +1,13 @@
 from datetime import datetime
-from typing import Annotated, Any, Literal, Optional
+from typing import Annotated, Any, Optional
 
-from pydantic import BaseModel, Field, PlainSerializer, field_serializer
+from pydantic import (
+    BaseModel,
+    Field,
+    PlainSerializer,
+    StringConstraints,
+    field_serializer,
+)
 
 IdStr = Annotated[int, PlainSerializer(str, return_type=str, when_used="json")]
 
@@ -63,7 +69,7 @@ class Profile(BaseModel):
 class PpmResult(BaseModel):
     profile_id: IdStr
     profile_name: str
-    results: list[list[str]]
+    occurrences: int
 
 
 class Pattern(BaseModel):
@@ -95,7 +101,7 @@ class PatternMetaInstruction(BaseModel):
 class PatternGroup(BaseModel):
     name: str
     steps: list[str]
-    multiplicity: Literal["*", "+", "1"]
+    multiplicity: Annotated[str, StringConstraints(pattern=r"^(\*|\+|[1-9][0-9]*)$")]
     metaInstructions: Optional[list[PatternMetaInstruction]] = Field(default=None)
     metaCharacters: PatternMetaCharacters
     subpattern: Optional["Pattern"] = Field(default=None)

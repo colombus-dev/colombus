@@ -80,9 +80,8 @@ def _sort_by_profile_name(results: list[PpmResult]) -> list[PpmResult]:
 async def execute_ppm(
     project_id: int,
     pattern: list[PatternGroup],
-    session: DatabaseSession,
 ) -> list[PpmResult]:
-    results = await run_ppm_flink(project_id, pattern, session)
+    results = await run_ppm_flink(project_id, pattern)
     return _sort_by_profile_name(results)
 
 
@@ -96,7 +95,7 @@ async def execute_saved_ppm(
         )
     ).one()
     groups = PatternApi(**ppm).groups or []
-    results = await run_ppm_flink(project_id, groups, session)
+    results = await run_ppm_flink(project_id, groups)
     return _sort_by_profile_name(results)
 
 
