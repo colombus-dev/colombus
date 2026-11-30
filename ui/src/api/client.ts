@@ -192,6 +192,19 @@ export async function postNotebookOrProfiles(projectId: string, files: File[]) {
 		.then(({ data }) => data);
 }
 
+let metaInstructionKeys: Promise<string[]> | undefined;
+
+export function getMetaInstructionKeys() {
+	metaInstructionKeys ??= axiosInstance
+		.get<string[]>("/meta-instruction/keys")
+		.then(({ data }) => data)
+		.catch((error) => {
+			metaInstructionKeys = undefined;
+			throw error;
+		});
+	return metaInstructionKeys;
+}
+
 export async function getAllPatterns(projectId: string) {
 	return await axiosInstance
 		.get<Pattern[]>(`/projects/${projectId}/patterns`)
