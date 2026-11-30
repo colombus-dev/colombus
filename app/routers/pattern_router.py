@@ -13,7 +13,7 @@ from app.models.api_model import (
     SavedPattern,
 )
 from app.models.api_model import Pattern as PatternApi
-from app.models.sql_model import Pattern
+from app.models.sql_model import MetaInstruction, Pattern
 from app.service.ppm_flink import run_ppm_flink
 from app.utils import natural_key
 from app.utils.convert_canopus_to_legacy import convert_pattern_to_legacy
@@ -21,6 +21,11 @@ from app.utils.convert_canopus_to_legacy import convert_pattern_to_legacy
 router = APIRouter()
 
 # TODO: support multiple (sub)-patterns
+
+
+@router.get("/api/meta-instruction/keys")
+async def get_meta_instruction_keys() -> list[str]:
+    return MetaInstruction.filter_keys()
 
 
 @router.get("/api/projects/{project_id}/patterns")

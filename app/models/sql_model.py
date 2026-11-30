@@ -102,6 +102,15 @@ class MetaInstruction(Base, kw_only=True):
 
     codes: sqlalchemy.orm.Mapped[list["Code"]] = children("Code.id")
 
+    @classmethod
+    def filter_keys(cls) -> list[str]:
+        excluded = ("id", "project_id", "profile_id")
+        return [
+            column.name
+            for column in cls.__table__.columns
+            if column.name not in excluded
+        ]
+
     @staticmethod
     def get_step_starts(
         session: sqlalchemy.orm.Session,

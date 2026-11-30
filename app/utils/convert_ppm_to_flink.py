@@ -1,12 +1,6 @@
 from app.exceptions import InvalidPatternDefinitionException
 from app.models.api_model import PatternGroup
-
-META_INSTRUCTION_COLUMNS = {
-    "algoFamily": "algorithm_family",
-    "algoName": "algorithm_name",
-    "library": "library",
-    "function": "function",
-}
+from app.models.sql_model import MetaInstruction
 
 
 def to_quantifier(multiplicity: str) -> str:
@@ -42,10 +36,17 @@ def convert_pattern_to_flink(
         name = f"G{index}"
         step_filter = {"step": group.steps} if len(group.steps) > 0 else {}
         instruction_filter = {
-            META_INSTRUCTION_COLUMNS[key]: value
+            key: value
             for meta_instruction in group.metaInstructions or []
-            for key, value in meta_instruction.model_dump(exclude_none=True).items()
+            for key, value in meta_instruction.items()
+            if value is not None
         }
+        unknown_keys = set(instruction_filter) - set(MetaInstruction.filter_keys())
+        if len(unknown_keys) > 0:
+            raise InvalidPatternDefinitionException(
+                f"Unknown keys {sorted(unknown_keys)}, expected one of: "
+                f"{MetaInstruction.filter_keys()}"
+            )
         if group.metaCharacters.negate and len(instruction_filter) > 0:
             raise InvalidPatternDefinitionException(
                 "negate cannot be combined with meta instructions."

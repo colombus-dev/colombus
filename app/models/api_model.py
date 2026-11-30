@@ -91,11 +91,7 @@ class PatternMetaCharacters(BaseModel):
     negate: bool
 
 
-class PatternMetaInstruction(BaseModel):
-    algoFamily: Optional[str] = Field(default=None)
-    algoName: Optional[str] = Field(default=None)
-    library: Optional[str] = Field(default=None)
-    function: Optional[str] = Field(default=None)
+PatternMetaInstruction = dict[str, Optional[str]]
 
 
 class PatternGroup(BaseModel):
