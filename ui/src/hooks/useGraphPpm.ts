@@ -38,9 +38,6 @@ export default function useGraphPpm(graphRenderer?: Sigma) {
 	const patternCapturedNodesDisplayMode = useColombusStore(
 		(state) => state.patternCapturedNodesDisplayMode,
 	);
-	const availableProfilesWithPpmData = useColombusStore(
-		(state) => state.availableProfilesWithPpmData,
-	);
 	const [hoveredNode, setHoveredNode] = useState<string | undefined>();
 	const [hoveredNeighbors, setHoveredNeighbors] = useState<
 		Set<string> | undefined
@@ -105,13 +102,7 @@ export default function useGraphPpm(graphRenderer?: Sigma) {
 		);
 	}, [getHoveredSubTree, getHoveredTopTree, hoveredNode]);
 
-	const allUuidsToDisplay = useMemo(
-		() =>
-			new Set([
-				...availableProfilesWithPpmData.flatMap((v) => v.results.flat()),
-			]),
-		[availableProfilesWithPpmData],
-	);
+	const allUuidsToDisplay = useMemo(() => new Set<string>(), []);
 
 	useEffect(() => {
 		graphRenderer?.setSetting("nodeReducer", (nodeId, data) => {
@@ -119,7 +110,7 @@ export default function useGraphPpm(graphRenderer?: Sigma) {
 			const hoverShouldDisplayNode =
 				nodeId === hoveredNode || hoveredNeighbors?.has(nodeId);
 			if (
-				(availableProfilesWithPpmData.length > 0 || hoveredNode) &&
+				hoveredNode &&
 				!hoverShouldDisplayNode &&
 				res.layerLevel > 1 && // always showing matched groups
 				shouldHideNodeForModeMapping[patternCapturedNodesDisplayMode](
@@ -141,7 +132,6 @@ export default function useGraphPpm(graphRenderer?: Sigma) {
 	}, [
 		graphRenderer,
 		patternCapturedNodesDisplayMode,
-		availableProfilesWithPpmData,
 		allUuidsToDisplay,
 		hoveredNode,
 		hoveredNeighbors,

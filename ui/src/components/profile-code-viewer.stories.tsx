@@ -1,6 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react";
 import type { GraphDefinition, StepNode } from "@/api/client";
-import type { PpmResult } from "@/lib/types";
 import ProfileCodeViewer from "./profile-code-viewer";
 
 const mockSteps: StepNode[] = [
@@ -81,14 +80,6 @@ const mockNodes: GraphDefinition[] = [
 	},
 ];
 
-const mockPpmData: PpmResult[] = [
-	{
-		profile_id: "notebook_1",
-		profile_name: "notebook_1.ipynb",
-		results: [["step_0"], ["step_2"]],
-	},
-];
-
 const meta = {
 	title: "Components/ProfileCodeViewer",
 	component: ProfileCodeViewer,
@@ -98,7 +89,6 @@ const meta = {
 	argTypes: {
 		overrideSelectedNodeId: { table: { disable: true } },
 		overridePattern: { table: { disable: true } },
-		overridePpmData: { table: { disable: true } },
 	},
 	tags: ["autodocs"],
 } satisfies Meta<typeof ProfileCodeViewer>;
@@ -111,7 +101,6 @@ export const Default: Story = {
 		nodes: mockNodes,
 		overrideSelectedNodeId: "notebook_1",
 		overridePattern: null,
-		overridePpmData: [],
 	},
 };
 
@@ -123,7 +112,6 @@ export const WithPatternMatched: Story = {
 			name: "Data Collection Pattern",
 			groups: [{ name: "g1", steps: ["Data Collection"] }],
 		},
-		overridePpmData: mockPpmData,
 	},
 };
 
@@ -139,6 +127,5 @@ export const NoProfileSelected: Story = {
 		nodes: mockNodes,
 		overrideSelectedNodeId: null,
 		overridePattern: null,
-		overridePpmData: [],
 	},
 };

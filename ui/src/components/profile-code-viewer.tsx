@@ -13,7 +13,7 @@ import {
 	SelectValue,
 } from "@/components/ui/select";
 import { getStepIcon, stepsColorsMapping } from "@/configuration";
-import type { Pattern, PpmResult } from "@/lib/types";
+import type { Pattern } from "@/lib/types";
 import { hexToRgba } from "@/lib/utils";
 import { useColombusStore } from "@/store";
 
@@ -21,14 +21,12 @@ interface ProfileCodeViewerProps {
 	nodes?: GraphDefinition[];
 	overrideSelectedNodeId?: string | null;
 	overridePattern?: Pattern | null;
-	overridePpmData?: PpmResult[];
 }
 
 export default function ProfileCodeViewer({
 	nodes,
 	overrideSelectedNodeId,
 	overridePattern,
-	overridePpmData,
 }: ProfileCodeViewerProps) {
 	const storeSelectedNodeId = useColombusStore(
 		(state) => state.selectedProfileNodeId,
@@ -67,14 +65,6 @@ export default function ProfileCodeViewer({
 	const currentPattern =
 		overridePattern !== undefined ? overridePattern : storePattern;
 
-	const storeAvailableProfilesWithPpmData = useColombusStore(
-		(state) => state.availableProfilesWithPpmData,
-	);
-	const availableProfilesWithPpmData =
-		overridePpmData !== undefined
-			? overridePpmData
-			: storeAvailableProfilesWithPpmData;
-
 	useEffect(() => {
 		if (!nodes || nodes.length === 0) {
 			handleNodeSelect(null);
@@ -97,13 +87,7 @@ export default function ProfileCodeViewer({
 
 	const displayedSteps = activeNode?.steps || [];
 
-	const matchedStepIds = useMemo(() => {
-		if (!activeNode || !currentPattern) return new Set<string>();
-		const profileMatches = availableProfilesWithPpmData.filter(
-			(p) => p.profile_id === activeNode.id,
-		);
-		return new Set(profileMatches.flatMap((p) => p.results.flat()));
-	}, [activeNode, currentPattern, availableProfilesWithPpmData]);
+	const matchedStepIds = useMemo(() => new Set<string>(), []);
 
 	const getStepCode = useCallback((node: GraphDefinition, step: StepNode) => {
 		const stepMeta =
