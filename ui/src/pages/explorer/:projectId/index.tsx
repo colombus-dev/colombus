@@ -7,7 +7,6 @@ import {
 	getGraphNodes,
 	getKaggleCompetitionNotebooks,
 	getKaggleStatus,
-	isBadRequest,
 	postApplyPpmFilter,
 	postApplySavedPpmFilter,
 	postImportKaggle,
@@ -27,6 +26,7 @@ import useGraph from "@/hooks/useGraph";
 import useGraphPpm from "@/hooks/useGraphPpm";
 import useProject from "@/hooks/useProject";
 import { PATH } from "@/lib/constants";
+import { reportPatternError } from "@/lib/report-pattern-error";
 import type { PpmResult } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { useColombusStore } from "@/store";
@@ -146,14 +146,11 @@ function ExplorerProjectIdPage() {
 			}
 			console.error("Failed to execute pattern", error);
 			setIsLoading(false);
-			const message = getApiErrorMessage(
+			reportPatternError(
 				error,
 				"Execution failed. Please check the pattern syntax.",
+				setBackendError,
 			);
-			setBackendError(message);
-			if (!isBadRequest(error)) {
-				toast.error(message);
-			}
 		};
 
 		setBackendError(null);

@@ -1,12 +1,7 @@
 import { useCallback } from "react";
 import { toast } from "sonner";
-import {
-	getAllPatterns,
-	getApiErrorMessage,
-	isBadRequest,
-	parsePpm,
-	postSavePpm,
-} from "@/api/client";
+import { getAllPatterns, parsePpm, postSavePpm } from "@/api/client";
+import { reportPatternError } from "@/lib/report-pattern-error";
 import { useColombusStore } from "@/store";
 
 interface UsePatternActionsProps {
@@ -48,15 +43,12 @@ export default function usePatternActions({
 				})
 				.catch((error) => {
 					console.error("Failed to parse pattern", error);
-					const message = getApiErrorMessage(
+					setIsLoading(false);
+					reportPatternError(
 						error,
 						"Failed to execute pattern. Please check the pattern syntax.",
+						setBackendError,
 					);
-					setBackendError(message);
-					setIsLoading(false);
-					if (!isBadRequest(error)) {
-						toast.error(message);
-					}
 				});
 		},
 		[projectId, setCurrentPattern, setIsLoading, setBackendError],
@@ -80,15 +72,12 @@ export default function usePatternActions({
 				})
 				.catch((error) => {
 					console.error("Failed to save pattern", error);
-					const message = getApiErrorMessage(
+					setIsLoading(false);
+					reportPatternError(
 						error,
 						"Failed to save pattern. Please check the pattern syntax.",
+						setBackendError,
 					);
-					setBackendError(message);
-					setIsLoading(false);
-					if (!isBadRequest(error)) {
-						toast.error(message);
-					}
 				});
 		},
 		[
