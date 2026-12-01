@@ -57,10 +57,9 @@ def convert_pattern_to_legacy(
                     for i, p in enumerate(preceding_patterns)
                     if p.name == group.name  # pyright: ignore[reportAttributeAccessIssue]
                 ]
-                # TODO: properly manage error case
                 if not referenced_patterns:
-                    raise Exception(
-                        f"Unknown pattern {group.name}"  # pyright: ignore[reportAttributeAccessIssue]
+                    raise InvalidPatternDefinitionException(
+                        f"Unknown pattern {group.name}."  # pyright: ignore[reportAttributeAccessIssue]
                     )
                 ref_pattern_index, ref_pattern = referenced_patterns[-1]
                 nested_groups = (
