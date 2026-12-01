@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useParams } from "react-router";
 import { deletePpm } from "@/api/client";
 import {
@@ -28,8 +29,9 @@ export default function DeletePatternDialog({
 		(state) => state.resetCurrentPattern,
 	);
 	const { projectId } = useParams<{ projectId: string }>();
+	const [open, setOpen] = useState(false);
 	return (
-		<AlertDialog>
+		<AlertDialog open={open} onOpenChange={setOpen}>
 			<AlertDialogTrigger render={render} />
 			<AlertDialogContent>
 				<AlertDialogHeader>
@@ -44,7 +46,9 @@ export default function DeletePatternDialog({
 					<AlertDialogAction
 						onClick={() => {
 							if (projectId !== undefined && patternId !== undefined) {
-								deletePpm(projectId, patternId).then(resetCurrentPattern);
+								deletePpm(projectId, patternId)
+									.then(resetCurrentPattern)
+									.finally(() => setOpen(false));
 							}
 						}}
 					>
