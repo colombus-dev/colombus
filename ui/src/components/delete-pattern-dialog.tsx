@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useParams } from "react-router";
-import { deletePpm } from "@/api/client";
+import { toast } from "sonner";
+import { deletePpm, getApiErrorMessage } from "@/api/client";
 import {
 	AlertDialog,
 	AlertDialogAction,
@@ -28,6 +29,10 @@ export default function DeletePatternDialog({
 	const resetCurrentPattern = useColombusStore(
 		(state) => state.resetCurrentPattern,
 	);
+	const allSavedPatterns = useColombusStore((state) => state.allSavedPatterns);
+	const setAllSavedPatterns = useColombusStore(
+		(state) => state.setAllSavedPatterns,
+	);
 	const { projectId } = useParams<{ projectId: string }>();
 	const [open, setOpen] = useState(false);
 	return (
@@ -47,7 +52,18 @@ export default function DeletePatternDialog({
 						onClick={() => {
 							if (projectId !== undefined && patternId !== undefined) {
 								deletePpm(projectId, patternId)
-									.then(resetCurrentPattern)
+									.then(() => {
+										setAllSavedPatterns(
+											allSavedPatterns.filter(({ id }) => id !== patternId),
+										);
+										resetCurrentPattern();
+									})
+									.catch((error) => {
+										console.error("Failed to delete pattern", error);
+										toast.error(
+											getApiErrorMessage(error, "Failed to delete pattern."),
+										);
+									})
 									.finally(() => setOpen(false));
 							}
 						}}
