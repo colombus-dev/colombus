@@ -1,6 +1,7 @@
 from canopus_dsl import AlternativeExpr, ElementExpr, Expr
 from canopus_dsl import Pattern as CanopusPattern
 
+from app.exceptions import InvalidPatternDefinitionException
 from app.models.api_model import (
     Pattern,
     PatternGroup,
@@ -41,6 +42,10 @@ def convert_pattern_to_legacy(
                     )
                 )
             else:
+                if group.multiplicity != "1":  # pyright: ignore[reportAttributeAccessIssue]
+                    raise InvalidPatternDefinitionException(
+                        "A quantifier on a referenced pattern is not supported."
+                    )
                 retrieved_pattern = imported_patterns_dict.get(
                     group.name  # pyright: ignore[reportAttributeAccessIssue]
                 )
