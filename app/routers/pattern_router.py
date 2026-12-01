@@ -13,7 +13,7 @@ from app.models.api_model import (
     SavedPattern,
 )
 from app.models.api_model import Pattern as PatternApi
-from app.models.sql_model import MetaInstruction, Pattern
+from app.models.sql_model import MetaInstruction, Pattern, Project
 from app.service.ppm_flink import run_ppm_flink
 from app.utils import natural_key
 from app.utils.convert_canopus_to_legacy import convert_pattern_to_legacy
@@ -85,7 +85,10 @@ def _sort_by_profile_name(results: list[PpmResult]) -> list[PpmResult]:
 async def execute_ppm(
     project_id: int,
     pattern: list[PatternGroup],
+    session: DatabaseSession,
 ) -> list[PpmResult]:
+    if session.get(Project, project_id) is None:
+        raise ElementNotFoundException("project")
     results = await run_ppm_flink(project_id, pattern)
     return _sort_by_profile_name(results)
 
@@ -98,7 +101,9 @@ async def execute_saved_ppm(
         select(Pattern.json_pattern).where(
             (Pattern.project_id == project_id) & (Pattern.id == pattern_id)
         )
-    ).one()
+    ).one_or_none()
+    if ppm is None:
+        raise ElementNotFoundException("pattern")
     groups = PatternApi(**ppm).groups or []
     results = await run_ppm_flink(project_id, groups)
     return _sort_by_profile_name(results)
