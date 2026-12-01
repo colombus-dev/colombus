@@ -3,6 +3,7 @@ import { toast } from "sonner";
 import {
 	getAllPatterns,
 	getApiErrorMessage,
+	isBadRequest,
 	parsePpm,
 	postSavePpm,
 } from "@/api/client";
@@ -53,7 +54,9 @@ export default function usePatternActions({
 					);
 					setBackendError(message);
 					setIsLoading(false);
-					toast.error(message);
+					if (!isBadRequest(error)) {
+						toast.error(message);
+					}
 				});
 		},
 		[projectId, setCurrentPattern, setIsLoading, setBackendError],
@@ -83,7 +86,9 @@ export default function usePatternActions({
 					);
 					setBackendError(message);
 					setIsLoading(false);
-					toast.error(message);
+					if (!isBadRequest(error)) {
+						toast.error(message);
+					}
 				});
 		},
 		[

@@ -7,6 +7,7 @@ import {
 	getGraphNodes,
 	getKaggleCompetitionNotebooks,
 	getKaggleStatus,
+	isBadRequest,
 	postApplyPpmFilter,
 	postApplySavedPpmFilter,
 	postImportKaggle,
@@ -150,7 +151,9 @@ function ExplorerProjectIdPage() {
 				"Execution failed. Please check the pattern syntax.",
 			);
 			setBackendError(message);
-			toast.error(message);
+			if (!isBadRequest(error)) {
+				toast.error(message);
+			}
 		};
 
 		setBackendError(null);

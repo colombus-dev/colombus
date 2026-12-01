@@ -75,6 +75,10 @@ axiosInstance.interceptors.response.use(
 
 export type Project = { id: string; name: string };
 
+export function isBadRequest(err: any): boolean {
+	return err?.response?.status === 400;
+}
+
 export function getApiErrorMessage(err: any, fallback: string): string {
 	const detail = err?.response?.data?.detail;
 	if (typeof detail === "string" && detail !== "") {
