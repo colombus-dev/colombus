@@ -185,12 +185,14 @@ export async function getProject(projectId: string) {
 
 export async function postNotebookOrProfiles(projectId: string, files: File[]) {
 	const formData = new FormData();
-	for (const file of files)
-		file.name.endsWith(ProfileFileExtension)
+	for (const file of files) {
+		const name = file.name.toLowerCase();
+		name.endsWith(ProfileFileExtension)
 			? formData.append("profile_files", file)
-			: file.name.endsWith(NotebookFileExtension)
+			: name.endsWith(NotebookFileExtension)
 				? formData.append("notebook_files", file)
 				: console.assert("Failed to upload unknown file type {file.name}");
+	}
 	return await axiosInstance
 		.post<string[]>(`/projects/${projectId}/profiles`, formData, {
 			headers: {

@@ -66,9 +66,11 @@ function ExplorerProjectIdPage() {
 
 	const {
 		flink_enabled: flinkEnabled,
-		kaggle_enabled: kaggleEnabled,
+		kaggle_enabled: kaggleFeatureEnabled,
+		ml_profiler_enabled: mlProfilerEnabled,
 		stats_enabled: statsEnabled,
 	} = useColombusStore((state) => state.features);
+	const kaggleEnabled = kaggleFeatureEnabled && mlProfilerEnabled;
 	const hasScores = useColombusStore((state) =>
 		Object.values(state.profilesScores).some(
 			(score) => typeof score === "number",

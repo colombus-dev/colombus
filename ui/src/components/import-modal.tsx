@@ -12,7 +12,7 @@ import {
 import type React from "react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useDropzone } from "react-dropzone";
-import { NotebookFileExtension } from "@/api/client";
+import { NotebookFileExtension, ProfileFileExtension } from "@/api/client";
 import { Button } from "@/components/ui/button";
 import {
 	Dialog,
@@ -24,6 +24,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import type { KaggleNotebookList } from "@/lib/types";
+import { useColombusStore } from "@/store";
 import { Label } from "./ui/label";
 
 interface ImportModalProps {
@@ -52,6 +53,23 @@ export default function ImportModal({
 	isImporting,
 	render,
 }: ImportModalProps) {
+	const mlProfilerEnabled = useColombusStore(
+		(state) => state.features.ml_profiler_enabled,
+	);
+	const acceptedExtensions = useMemo(
+		() =>
+			mlProfilerEnabled
+				? [NotebookFileExtension, ProfileFileExtension]
+				: [ProfileFileExtension],
+		[mlProfilerEnabled],
+	);
+	const hasAcceptedExtension = useCallback(
+		(name: string) =>
+			acceptedExtensions.some((extension) =>
+				name.toLowerCase().endsWith(extension),
+			),
+		[acceptedExtensions],
+	);
 	const [open, setOpen] = useState(false);
 	const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
 	const [dropError, setDropError] = useState(false);
@@ -158,36 +176,43 @@ export default function ImportModal({
 			});
 	};
 
-	const onDrop = useCallback((acceptedFiles: File[], fileRejections: any[]) => {
-		const manuallyAccepted = fileRejections
-			.map((r) => r.file)
-			.filter((f) => f.name.toLowerCase().endsWith(NotebookFileExtension));
+	const onDrop = useCallback(
+		(acceptedFiles: File[], fileRejections: any[]) => {
+			const manuallyAccepted = fileRejections
+				.map((r) => r.file)
+				.filter((f) => hasAcceptedExtension(f.name));
 
-		const allValidFiles = [...acceptedFiles, ...manuallyAccepted];
+			const allValidFiles = [...acceptedFiles, ...manuallyAccepted];
 
-		if (allValidFiles.length === 0 && fileRejections.length > 0) {
-			setDropError(true);
-		} else {
-			setDropError(false);
-			setSelectedFiles((prev) => {
-				// Prevent duplicates
-				const newFiles = allValidFiles.filter(
-					(newFile) => !prev.some((existing) => existing.name === newFile.name),
-				);
-				return [...prev, ...newFiles];
-			});
-		}
-		setServerError(null);
-	}, []);
+			if (allValidFiles.length === 0 && fileRejections.length > 0) {
+				setDropError(true);
+			} else {
+				setDropError(false);
+				setSelectedFiles((prev) => {
+					// Prevent duplicates
+					const newFiles = allValidFiles.filter(
+						(newFile) =>
+							!prev.some((existing) => existing.name === newFile.name),
+					);
+					return [...prev, ...newFiles];
+				});
+			}
+			setServerError(null);
+		},
+		[hasAcceptedExtension],
+	);
 
-	const onDropRejected = useCallback((fileRejections: any[]) => {
-		const hasValidExtension = fileRejections.some((r) =>
-			r.file.name.toLowerCase().endsWith(NotebookFileExtension),
-		);
-		if (!hasValidExtension) {
-			setDropError(true);
-		}
-	}, []);
+	const onDropRejected = useCallback(
+		(fileRejections: any[]) => {
+			const hasValidExtension = fileRejections.some((r) =>
+				hasAcceptedExtension(r.file.name),
+			);
+			if (!hasValidExtension) {
+				setDropError(true);
+			}
+		},
+		[hasAcceptedExtension],
+	);
 
 	const onDragEnter = useCallback(() => {
 		setDropError(false);
@@ -199,10 +224,10 @@ export default function ImportModal({
 		onDropRejected,
 		onDragEnter,
 		accept: {
-			"application/json": [NotebookFileExtension],
-			"application/x-ipynb+json": [NotebookFileExtension],
-			"text/plain": [NotebookFileExtension],
-			"*/*": [NotebookFileExtension],
+			"application/json": acceptedExtensions,
+			"application/x-ipynb+json": acceptedExtensions,
+			"text/plain": acceptedExtensions,
+			"*/*": acceptedExtensions,
 		},
 	});
 
@@ -367,7 +392,7 @@ export default function ImportModal({
 									<p
 										className={`text-xs ${dropError || serverError ? "text-red-500/80" : "text-slate-500"}`}
 									>
-										Supported formats: {NotebookFileExtension}
+										Supported formats: {acceptedExtensions.join(", ")}
 									</p>
 								</div>
 
