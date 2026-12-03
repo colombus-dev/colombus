@@ -84,6 +84,19 @@ export type PpmResult = z.infer<typeof PpmResult>;
 // Monaco editor (for DSL)
 export type MonacoEditor = typeof monaco_editor;
 
+export type Features = {
+	flink_enabled: boolean;
+	kaggle_enabled: boolean;
+	ml_profiler_enabled: boolean;
+	stats_enabled: boolean;
+};
+
+export type AppConfig = {
+	auth_required: boolean;
+	google_client_id: string;
+	features: Features;
+};
+
 export type KaggleNotebookList = {
 	notebooks: {
 		ref: string;

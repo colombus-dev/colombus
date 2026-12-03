@@ -6,7 +6,6 @@ import {
 	getApiErrorMessage,
 	getGraphNodes,
 	getKaggleCompetitionNotebooks,
-	getKaggleStatus,
 	postApplyPpmFilter,
 	postApplySavedPpmFilter,
 	postImportKaggle,
@@ -54,15 +53,14 @@ function ExplorerProjectIdPage() {
 		GraphDefinition[] | undefined
 	>();
 	const [postedProfiles, setPostedProfiles] = useState<string[]>([]);
-	const [isKaggleAvailable, setIsKaggleAvailable] = useState<
-		boolean | undefined
-	>();
 	const [isLoading, setIsLoading] = useState<boolean>(false);
 	const [isNodesLoading, setIsNodesLoading] = useState<boolean>(false);
 	const [nodesError, setNodesError] = useState<string | null>(null);
 	const [backendError, setBackendError] = useState<string | null>(null);
 	const [isImporting, setIsImporting] = useState<boolean>(false);
 
+	const { flink_enabled: flinkEnabled, kaggle_enabled: kaggleEnabled } =
+		useColombusStore((state) => state.features);
 	const currentPattern = useColombusStore((state) => state.currentPattern);
 	const setAvailableProfilesWithPpmData = useColombusStore(
 		(state) => state.setAvailableProfilesWithPpmData,
@@ -258,15 +256,6 @@ function ExplorerProjectIdPage() {
 		[projectId],
 	);
 
-	const handleImportOpen = useCallback(() => {
-		if (isKaggleAvailable !== undefined) {
-			return;
-		}
-		getKaggleStatus()
-			.then(setIsKaggleAvailable)
-			.catch(() => setIsKaggleAvailable(false));
-	}, [isKaggleAvailable]);
-
 	useEffect(() => {
 		if (projectValidity === "valid") {
 			setGraphContainerId(GRAPH_CONTAINER_ID);
@@ -399,23 +388,24 @@ function ExplorerProjectIdPage() {
 					<SectionHeading title="Import" />
 					<ImportModal
 						onImport={handleFilesImport}
-						onImportKaggle={isKaggleAvailable ? handleKaggleImport : undefined}
-						onSearchKaggle={isKaggleAvailable ? handleKaggleSearch : undefined}
+						onImportKaggle={kaggleEnabled ? handleKaggleImport : undefined}
+						onSearchKaggle={kaggleEnabled ? handleKaggleSearch : undefined}
 						onSearchKaggleCompetitions={
-							isKaggleAvailable ? handleKaggleCompetitionsSearch : undefined
+							kaggleEnabled ? handleKaggleCompetitionsSearch : undefined
 						}
-						onOpen={handleImportOpen}
 						isImporting={isImporting}
 						render={<Button className="w-full">Import profiles</Button>}
 					/>
 				</div>
 
-				<div className="flex min-h-0 flex-1 flex-col gap-2">
-					<SectionHeading title="Saved patterns" />
-					<div className="min-h-0 flex-1 overflow-y-auto">
-						<ProfilePatternList />
+				{flinkEnabled && (
+					<div className="flex min-h-0 flex-1 flex-col gap-2">
+						<SectionHeading title="Saved patterns" />
+						<div className="min-h-0 flex-1 overflow-y-auto">
+							<ProfilePatternList />
+						</div>
 					</div>
-				</div>
+				)}
 			</div>
 			<ProfileExplorerPpmResultsBar
 				className="col-span-1"
@@ -426,7 +416,7 @@ function ExplorerProjectIdPage() {
 				hasPattern={hasPattern}
 			/>
 			<div className="col-span-5 flex min-h-0 flex-col gap-3">
-				{projectId && (
+				{flinkEnabled && projectId && (
 					<PatternDslEditor
 						className="h-56 shrink-0"
 						isExecuting={isLoading}

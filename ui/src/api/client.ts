@@ -1,5 +1,10 @@
 import axios from "axios";
-import type { KaggleNotebookList, PatternGroup, PpmResult } from "@/lib/types";
+import type {
+	AppConfig,
+	KaggleNotebookList,
+	PatternGroup,
+	PpmResult,
+} from "@/lib/types";
 import { Pattern } from "@/lib/types";
 import { useColombusStore } from "@/store";
 
@@ -253,12 +258,6 @@ export async function searchKaggleCompetitions(
 		.then(({ data }) => data);
 }
 
-export async function getKaggleStatus() {
-	return await axiosInstance
-		.get<{ available: boolean }>("/kaggle/status")
-		.then(({ data }) => data.available);
-}
-
 export async function getKaggleCompetitionNotebooks(
 	projectId: string,
 	competition: string,
@@ -318,13 +317,8 @@ export async function postFrequentStepsData(
 		.then(({ data }) => data.map((d) => ({ step: d[0], frequency: d[1] })));
 }
 
-export async function getAuthConfig(): Promise<{
-	auth_required: boolean;
-	google_client_id: string;
-}> {
-	return await axiosInstance
-		.get<{ auth_required: boolean; google_client_id: string }>("/auth/config")
-		.then(({ data }) => data);
+export async function getAppConfig() {
+	return await axiosInstance.get<AppConfig>("/config").then(({ data }) => data);
 }
 
 export async function authGoogle(credential: string) {
