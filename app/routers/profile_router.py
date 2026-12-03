@@ -30,7 +30,6 @@ logger = logging.getLogger(__name__)
 from app.service.kaggle_service import (
     ImportKagglePayload,
     get_kaggle_api_and_client,
-    is_kaggle_available,
     list_kaggle_competition_notebooks,
     pull_kaggle_notebooks,
 )
@@ -106,11 +105,6 @@ async def import_multiple_profile(
         save_notebook_as_sql(project_id, profile, session)
     session.commit()
     return [profile.name for profile in all_profiles_to_import]
-
-
-@router.get("/api/kaggle/status")
-def get_kaggle_status():
-    return {"available": is_kaggle_available()}
 
 
 @router.get("/api/projects/{project_id}/kaggle/competitions")

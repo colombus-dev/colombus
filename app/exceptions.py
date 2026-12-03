@@ -47,3 +47,11 @@ class FlinkGatewayUnavailableException(HTTPException):
             status_code=status.HTTP_502_BAD_GATEWAY,
             detail="Flink gateway is unavailable.",
         )
+
+
+class FlinkDisabledException(HTTPException):
+    def __init__(self) -> None:
+        super().__init__(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Pattern matching is not enabled on this server.",
+        )

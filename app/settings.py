@@ -31,11 +31,13 @@ class Settings(BaseSettings):
     db_password: str = Field()
     db_name: str = Field()
 
-    flink_gateway_api_url_prefix: str = Field(min_length=1)
+    flink_gateway_api_url_prefix: str = ""
     ml_profiler_api_url_prefix: str = Field()
     google_client_id: str = Field()
 
     allowed_google_emails: str = Field()
+
+    stats_enabled: bool = False
 
     kaggle_username: str | None = None
     kaggle_key: str | None = None
@@ -53,6 +55,14 @@ class Settings(BaseSettings):
 
     def is_environment_production(self) -> bool:
         return self.environment == "production"
+
+    @property
+    def is_flink_enabled(self) -> bool:
+        return self.flink_gateway_api_url_prefix.strip() != ""
+
+    @property
+    def is_ml_profiler_enabled(self) -> bool:
+        return self.ml_profiler_api_url_prefix.strip() != ""
 
     @property
     def is_kaggle_token_set(self) -> bool:

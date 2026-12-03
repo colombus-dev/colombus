@@ -3,11 +3,13 @@ import logging
 import httpx
 
 from app.exceptions import (
+    FlinkDisabledException,
     FlinkGatewayUnavailableException,
     InvalidPatternDefinitionException,
 )
 from app.models.api_model import PatternGroup, PpmResult
 from app.service.flink_gateway import execute_pattern
+from app.settings import get_settings
 from app.utils.convert_ppm_to_flink import convert_pattern_to_flink
 from app.utils.flatten_pattern import flatten_pattern
 
@@ -17,6 +19,9 @@ logger = logging.getLogger(__name__)
 async def run_ppm_flink(
     project_id: int, pattern: list[PatternGroup]
 ) -> list[PpmResult]:
+    if not get_settings().is_flink_enabled:
+        raise FlinkDisabledException()
+
     filters, flink_pattern = convert_pattern_to_flink(flatten_pattern(pattern))
 
     try:
