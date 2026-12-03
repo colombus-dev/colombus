@@ -55,3 +55,19 @@ class FlinkDisabledException(HTTPException):
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="Pattern matching is not enabled on this server.",
         )
+
+
+class MlProfilerDisabledException(HTTPException):
+    def __init__(self) -> None:
+        super().__init__(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Notebook profiling is not enabled on this server. Import profile files instead.",
+        )
+
+
+class MlProfilerUnavailableException(HTTPException):
+    def __init__(self) -> None:
+        super().__init__(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail="ML profiler is unavailable. Check that the service is running.",
+        )
