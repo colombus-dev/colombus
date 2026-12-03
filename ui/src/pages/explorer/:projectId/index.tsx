@@ -18,6 +18,9 @@ import ProfileCodeViewer from "@/components/profile-code-viewer";
 import ProfileExplorerPpmResultsBar from "@/components/profile-explorer-ppm-results-bar";
 import PatternDslEditor from "@/components/profile-pattern-dsl-editor";
 import ProfilePatternList from "@/components/profile-pattern-list";
+import ProfilePatternStatsFreqMatrix from "@/components/profile-pattern-stats-freq-matrix";
+import ProfileScoreDistributionChart from "@/components/profile-score-distribution-chart";
+import ProfileStepsFrequencyChart from "@/components/profile-steps-frequency-chart";
 import { SectionHeading } from "@/components/section-heading";
 import { Button } from "@/components/ui/button";
 import usePatternActions from "@/hooks/explorer/usePatternActions";
@@ -32,11 +35,13 @@ import { useColombusStore } from "@/store";
 
 const GRAPH_CONTAINER_ID = "graph-container";
 
-type ExplorerTab = "code" | "explorer";
+type ExplorerTab = "code" | "explorer" | "scores" | "stats";
 
 const EXPLORER_TABS: { id: ExplorerTab; label: string }[] = [
 	{ id: "code", label: "Code" },
 	{ id: "explorer", label: "Explorer" },
+	{ id: "scores", label: "Scores" },
+	{ id: "stats", label: "Stats" },
 ];
 
 export default function ExplorerProjectIdRoute() {
@@ -59,8 +64,16 @@ function ExplorerProjectIdPage() {
 	const [backendError, setBackendError] = useState<string | null>(null);
 	const [isImporting, setIsImporting] = useState<boolean>(false);
 
-	const { flink_enabled: flinkEnabled, kaggle_enabled: kaggleEnabled } =
-		useColombusStore((state) => state.features);
+	const {
+		flink_enabled: flinkEnabled,
+		kaggle_enabled: kaggleEnabled,
+		stats_enabled: statsEnabled,
+	} = useColombusStore((state) => state.features);
+	const hasScores = useColombusStore((state) =>
+		Object.values(state.profilesScores).some(
+			(score) => typeof score === "number",
+		),
+	);
 	const currentPattern = useColombusStore((state) => state.currentPattern);
 	const setAvailableProfilesWithPpmData = useColombusStore(
 		(state) => state.setAvailableProfilesWithPpmData,
@@ -359,6 +372,12 @@ function ExplorerProjectIdPage() {
 		[projectId],
 	);
 
+	const explorerTabs = EXPLORER_TABS.filter(
+		(tab) =>
+			(tab.id !== "stats" || statsEnabled) &&
+			(tab.id !== "scores" || hasScores),
+	);
+
 	const hasPattern =
 		(currentPattern?.groups?.length ?? 0) > 0 ||
 		currentPattern?.id !== undefined;
@@ -430,7 +449,7 @@ function ExplorerProjectIdPage() {
 					aria-label="Explorer views"
 					className="flex shrink-0 items-center gap-1 border-b pb-2"
 				>
-					{EXPLORER_TABS.map((tab) => (
+					{explorerTabs.map((tab) => (
 						<button
 							key={tab.id}
 							type="button"
@@ -465,6 +484,19 @@ function ExplorerProjectIdPage() {
 							graphRenderer={renderer.current}
 						/>
 					</div>
+
+					{activeTab === "scores" && hasScores && (
+						<div className="h-full overflow-y-auto">
+							<ProfileScoreDistributionChart />
+						</div>
+					)}
+
+					{activeTab === "stats" && statsEnabled && (
+						<div className="grid h-full grid-cols-2 gap-4 overflow-y-auto">
+							<ProfilePatternStatsFreqMatrix />
+							<ProfileStepsFrequencyChart />
+						</div>
+					)}
 
 					{activeTab === "code" && (
 						<div className="h-full">
