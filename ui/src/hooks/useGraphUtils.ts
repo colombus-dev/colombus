@@ -1,13 +1,13 @@
 import type Graph from "graphology";
 import { useCallback } from "react";
-import type { GraphDefinition, StepNode } from "@/api/client";
+import type { GraphDefinition } from "@/api/client";
 import {
 	algoNodeSuffix,
 	colors,
 	libraryFunctionNodeSuffix,
 	stepsColorsMapping,
 } from "@/configuration";
-import type { Pattern, PpmResult } from "@/lib/types";
+import type { PpmResult } from "@/lib/types";
 import { useColombusStore } from "@/store";
 
 function pairwise<T>(arr: T[], func: (e1: T, e2: T, i: number) => void) {
@@ -23,34 +23,6 @@ type PatternGroupNode = {
 	number_children: number;
 	number_sub_children: number;
 	childrenIds: string[];
-};
-
-const getGroupsIds = (
-	ppmResults: PpmResult[],
-	currentPattern: Pattern | undefined,
-	steps: StepNode[],
-) => {
-	const ppmCandiddates =
-		currentPattern?.groups
-			?.flatMap((g) => g?.subpattern?.groups ?? g)
-			.filter((g) => g.steps?.length || g.subpattern) ?? [];
-	const ppmNodes: PatternGroupNode[][] = [];
-	for (const [ri, result] of ppmResults.entries()) {
-		ppmNodes[ri] = result.results.map((r, i) => ({
-			id: Math.random().toString(36),
-			// TODO: sometimes ppmCandiddates can be undefined as the currentPattern
-			// has changed but the ppm results corresponds to the previous pattern
-			// until the API returns new ppm results
-			name: `Match-${ri}_${ppmCandiddates?.[i]?.name ?? ""}`,
-			position: i,
-			number_children: r.length,
-			number_sub_children: steps
-				.filter((s) => r.includes(s.id))
-				.reduce((prev, curr) => prev + curr.number_children, 0),
-			childrenIds: r,
-		}));
-	}
-	return ppmNodes;
 };
 
 export default function useGraphUtils(graph: Graph) {
@@ -188,7 +160,6 @@ export default function useGraphUtils(graph: Graph) {
 		(
 			{ id, name, steps, meta_instructions, codes }: GraphDefinition,
 			ppmResults: PpmResult[] | undefined, // expected to be results for the given profile
-			currentPattern: Pattern | undefined,
 			x: number,
 			y: number,
 		) => {
@@ -203,9 +174,7 @@ export default function useGraphUtils(graph: Graph) {
 			}
 			if (displayedLevel >= 2) {
 				const hasPpmGroups = ppmResults; // && currentPattern;
-				const groupsNodes = hasPpmGroups
-					? getGroupsIds(ppmResults, currentPattern, steps)
-					: [];
+				const groupsNodes: PatternGroupNode[][] = [];
 				if (hasPpmGroups) {
 					const stepsPositions = getNodesPositionsSimulation(steps, addedX);
 					// displaying matched ppm groups
@@ -273,7 +242,7 @@ export default function useGraphUtils(graph: Graph) {
 						3,
 						x,
 						y,
-						(m) => `${m.algoFamily} | ${m.algoName}`,
+						(m) => `${m.algorithm_family} | ${m.algorithm_name}`,
 						// parent = prefixed step node
 						(m) => prefixId(m.step_id),
 					),

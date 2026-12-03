@@ -53,8 +53,8 @@ const ProfileExplorerPpmResultsBar: React.FunctionComponent<
 
 	const matchCounts = useMemo(() => {
 		const counts = new Map<string, number>();
-		for (const { profile_id } of availableProfilesWithPpmData) {
-			counts.set(profile_id, (counts.get(profile_id) ?? 0) + 1);
+		for (const { profile_id, occurrences } of availableProfilesWithPpmData) {
+			counts.set(profile_id, (counts.get(profile_id) ?? 0) + occurrences);
 		}
 		return counts;
 	}, [availableProfilesWithPpmData]);

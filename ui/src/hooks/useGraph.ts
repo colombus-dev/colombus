@@ -15,7 +15,6 @@ export default function useGraph(
 	const filteredProfileIds = useColombusStore(
 		(state) => state.filteredProfileIds,
 	);
-	const currentPattern = useColombusStore((state) => state.currentPattern);
 	const availableProfilesWithPpmData = useColombusStore(
 		(state) => state.availableProfilesWithPpmData,
 	);
@@ -99,7 +98,7 @@ export default function useGraph(
 			);
 		for (const profile of sortedGraphDefinition) {
 			const ppmResData = ppmByProfile.get(profile.id) ?? [];
-			addNewProfile(profile, ppmResData, currentPattern, addedX, addedY);
+			addNewProfile(profile, ppmResData, addedX, addedY);
 			addedY -= 50 * (displayedLevel + 2);
 			addedX = 1;
 		}
@@ -107,7 +106,6 @@ export default function useGraph(
 		graphDefinitions,
 		availableProfilesWithPpmData,
 		availableProfileIds,
-		currentPattern,
 		filteredProfileIds,
 		displayedLevel,
 		addNewProfile,

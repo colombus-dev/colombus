@@ -1,7 +1,8 @@
 import { CommonTokenStream, InputStream } from "antlr4";
 import type * as monaco_editor from "monaco-editor";
 import { MarkerSeverity } from "monaco-editor";
-import { useCallback, useEffect } from "react";
+import { useCallback, useEffect, useRef } from "react";
+import { getMetaInstructionKeys } from "@/api/client";
 import { supportedSteps } from "@/configuration";
 // @ts-expect-error: Canopus typing issue
 import CanopusDSLLexer from "@/hooks/editor/CanopusDSLLexer.js";
@@ -62,6 +63,17 @@ export default function useCanopusGrammar(monaco: MonacoEditor | null) {
 			],
 		});
 	}, [monaco]);
+
+	const metaInstructionKeys = useRef<string[]>([]);
+	useEffect(() => {
+		getMetaInstructionKeys()
+			.then((keys) => {
+				metaInstructionKeys.current = keys;
+			})
+			.catch((error) =>
+				console.error("Failed to load the pattern keys", error),
+			);
+	}, []);
 
 	const validateGrammarModel = useCallback(
 		(model: monaco_editor.editor.ITextModel) => {
@@ -125,6 +137,26 @@ export default function useCanopusGrammar(monaco: MonacoEditor | null) {
 						});
 					}
 					match = regex.exec(line);
+				}
+
+				const keys = metaInstructionKeys.current;
+				const keyRegex = /(?<=[[,]\s*)([A-Za-z_]\w*)(?=\s*!?=)/g;
+				const lineWithoutStrings = line.replace(/"[^"]*"/g, (quoted) =>
+					" ".repeat(quoted.length),
+				);
+				let keyMatch = keyRegex.exec(lineWithoutStrings);
+				while (keyMatch !== null) {
+					if (keys.length > 0 && !keys.includes(keyMatch[1])) {
+						markers.push({
+							severity: MarkerSeverity.Error,
+							message: `Unsupported key "${keyMatch[1]}", expected one of: ${keys.join(", ")}`,
+							startLineNumber: i + 1,
+							startColumn: keyMatch.index + 1,
+							endLineNumber: i + 1,
+							endColumn: keyMatch.index + 1 + keyMatch[1].length,
+						});
+					}
+					keyMatch = keyRegex.exec(lineWithoutStrings);
 				}
 			});
 

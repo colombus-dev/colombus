@@ -1,11 +1,11 @@
 from canopus_dsl import AlternativeExpr, ElementExpr, Expr
 from canopus_dsl import Pattern as CanopusPattern
 
+from app.exceptions import InvalidPatternDefinitionException
 from app.models.api_model import (
     Pattern,
     PatternGroup,
     PatternMetaCharacters,
-    PatternMetaInstruction,
 )
 
 
@@ -42,6 +42,10 @@ def convert_pattern_to_legacy(
                     )
                 )
             else:
+                if group.multiplicity != "1":  # pyright: ignore[reportAttributeAccessIssue]
+                    raise InvalidPatternDefinitionException(
+                        "A quantifier on a referenced pattern is not supported."
+                    )
                 retrieved_pattern = imported_patterns_dict.get(
                     group.name  # pyright: ignore[reportAttributeAccessIssue]
                 )
@@ -53,10 +57,9 @@ def convert_pattern_to_legacy(
                     for i, p in enumerate(preceding_patterns)
                     if p.name == group.name  # pyright: ignore[reportAttributeAccessIssue]
                 ]
-                # TODO: properly manage error case
                 if not referenced_patterns:
-                    raise Exception(
-                        f"Unknown pattern {group.name}"  # pyright: ignore[reportAttributeAccessIssue]
+                    raise InvalidPatternDefinitionException(
+                        f"Unknown pattern {group.name}."  # pyright: ignore[reportAttributeAccessIssue]
                     )
                 ref_pattern_index, ref_pattern = referenced_patterns[-1]
                 nested_groups = (
@@ -91,12 +94,7 @@ def convert_pattern_to_legacy(
                     steps=steps,
                     multiplicity=group.multiplicity if isinstance(group, Expr) else "1",
                     metaInstructions=[
-                        PatternMetaInstruction(
-                            algoFamily=conditions_dict.get("algoFamily"),
-                            algoName=conditions_dict.get("algoName"),
-                            library=conditions_dict.get("library"),
-                            function=conditions_dict.get("function"),
-                        )
+                        {k: v for k, v in conditions_dict.items() if k != "step"}
                     ],  # TODO
                     metaCharacters=PatternMetaCharacters(
                         startsWith=strict_start and i == 1,

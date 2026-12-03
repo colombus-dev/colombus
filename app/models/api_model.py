@@ -1,39 +1,44 @@
-import uuid
 from datetime import datetime
-from typing import Any, Literal, Optional
+from typing import Annotated, Any, Optional
 
-from pydantic import BaseModel, Field, field_serializer
-
-from app.models.sql_model import (
-    CodeBase,
-    MetaInstructionBase,
-    ProfileBase,
-    StepBase,
+from pydantic import (
+    BaseModel,
+    Field,
+    PlainSerializer,
+    StringConstraints,
+    field_serializer,
 )
+
+IdStr = Annotated[int, PlainSerializer(str, return_type=str, when_used="json")]
 
 # Profile Graph
 
 
-class StepNode(StepBase):
-    id: uuid.UUID
+class CodeNode(BaseModel):
+    id: int
+    content: str
 
 
-class MetaInstructionNode(MetaInstructionBase):
-    id: uuid.UUID
-    step_id: uuid.UUID
+class MetaInstructionNode(BaseModel):
+    id: int
+    library: str | None
+    function: str | None
+    algorithm_family: str | None
+    algorithm_name: str | None
+    metric: str | None
+    action: str | None
+    codes: list[CodeNode]
 
 
-class CodeNode(CodeBase):
-    id: uuid.UUID
-    meta_instruction_id: uuid.UUID
+class StepNode(BaseModel):
+    name: str
+    meta_instructions: list[MetaInstructionNode]
 
 
-class ProfileNodes(ProfileBase):
-    id: uuid.UUID
+class ProfileNodes(BaseModel):
+    id: IdStr
     name: str
     steps: list[StepNode]
-    meta_instructions: list[MetaInstructionNode]
-    codes: list[CodeNode]
 
 
 # Profile JSON
@@ -48,7 +53,7 @@ class ProfileMetadata(BaseModel):
         return str(generation_date)
 
 
-class Profile(ProfileBase):
+class Profile(BaseModel):
     name: str
     profile_metadata: ProfileMetadata = Field(
         alias="metadata"
@@ -62,9 +67,9 @@ class Profile(ProfileBase):
 
 
 class PpmResult(BaseModel):
-    profile_id: uuid.UUID
+    profile_id: IdStr
     profile_name: str
-    results: list[list[uuid.UUID]]
+    occurrences: int
 
 
 class Pattern(BaseModel):
@@ -77,7 +82,7 @@ class PatternWithDSLApi(Pattern):
 
 
 class SavedPattern(PatternWithDSLApi):
-    id: uuid.UUID
+    id: IdStr
 
 
 class PatternMetaCharacters(BaseModel):
@@ -86,25 +91,13 @@ class PatternMetaCharacters(BaseModel):
     negate: bool
 
 
-class PatternMetaInstruction(BaseModel):
-    algoFamily: Optional[str] = Field(default=None)
-    algoName: Optional[str] = Field(default=None)
-    library: Optional[str] = Field(default=None)
-    function: Optional[str] = Field(default=None)
+PatternMetaInstruction = dict[str, Optional[str]]
 
 
 class PatternGroup(BaseModel):
     name: str
     steps: list[str]
-    multiplicity: Literal["*", "+", "1"]
+    multiplicity: Annotated[str, StringConstraints(pattern=r"^(\*|\+|[1-9][0-9]*)$")]
     metaInstructions: Optional[list[PatternMetaInstruction]] = Field(default=None)
     metaCharacters: PatternMetaCharacters
     subpattern: Optional["Pattern"] = Field(default=None)
-
-
-class RegexCompatibleProfileElement(BaseModel):
-    step: str
-    algoFamily: str
-    algoName: str
-    library: str
-    function: str
