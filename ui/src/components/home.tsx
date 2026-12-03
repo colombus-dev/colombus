@@ -167,7 +167,7 @@ export default function Home() {
 					<div>
 						<h1 className="text-2xl font-semibold tracking-tight">Projects</h1>
 						<p className="mt-1 text-sm text-muted-foreground">
-							Open a project to explore its profiles and patterns.
+							Open a project to explore its profiles.
 						</p>
 					</div>
 					<div className="flex items-center gap-2">

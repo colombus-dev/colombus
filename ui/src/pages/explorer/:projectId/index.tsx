@@ -6,7 +6,6 @@ import {
 	getApiErrorMessage,
 	getGraphNodes,
 	getKaggleCompetitionNotebooks,
-	getKaggleStatus,
 	postApplyPpmFilter,
 	postApplySavedPpmFilter,
 	postImportKaggle,
@@ -19,6 +18,9 @@ import ProfileCodeViewer from "@/components/profile-code-viewer";
 import ProfileExplorerPpmResultsBar from "@/components/profile-explorer-ppm-results-bar";
 import PatternDslEditor from "@/components/profile-pattern-dsl-editor";
 import ProfilePatternList from "@/components/profile-pattern-list";
+import ProfilePatternStatsFreqMatrix from "@/components/profile-pattern-stats-freq-matrix";
+import ProfileScoreDistributionChart from "@/components/profile-score-distribution-chart";
+import ProfileStepsFrequencyChart from "@/components/profile-steps-frequency-chart";
 import { SectionHeading } from "@/components/section-heading";
 import { Button } from "@/components/ui/button";
 import usePatternActions from "@/hooks/explorer/usePatternActions";
@@ -33,11 +35,13 @@ import { useColombusStore } from "@/store";
 
 const GRAPH_CONTAINER_ID = "graph-container";
 
-type ExplorerTab = "code" | "explorer";
+type ExplorerTab = "code" | "explorer" | "scores" | "stats";
 
 const EXPLORER_TABS: { id: ExplorerTab; label: string }[] = [
 	{ id: "code", label: "Code" },
 	{ id: "explorer", label: "Explorer" },
+	{ id: "scores", label: "Scores" },
+	{ id: "stats", label: "Stats" },
 ];
 
 export default function ExplorerProjectIdRoute() {
@@ -54,15 +58,24 @@ function ExplorerProjectIdPage() {
 		GraphDefinition[] | undefined
 	>();
 	const [postedProfiles, setPostedProfiles] = useState<string[]>([]);
-	const [isKaggleAvailable, setIsKaggleAvailable] = useState<
-		boolean | undefined
-	>();
 	const [isLoading, setIsLoading] = useState<boolean>(false);
 	const [isNodesLoading, setIsNodesLoading] = useState<boolean>(false);
 	const [nodesError, setNodesError] = useState<string | null>(null);
 	const [backendError, setBackendError] = useState<string | null>(null);
 	const [isImporting, setIsImporting] = useState<boolean>(false);
 
+	const {
+		flink_enabled: flinkEnabled,
+		kaggle_enabled: kaggleFeatureEnabled,
+		ml_profiler_enabled: mlProfilerEnabled,
+		stats_enabled: statsEnabled,
+	} = useColombusStore((state) => state.features);
+	const kaggleEnabled = kaggleFeatureEnabled && mlProfilerEnabled;
+	const hasScores = useColombusStore((state) =>
+		Object.values(state.profilesScores).some(
+			(score) => typeof score === "number",
+		),
+	);
 	const currentPattern = useColombusStore((state) => state.currentPattern);
 	const setAvailableProfilesWithPpmData = useColombusStore(
 		(state) => state.setAvailableProfilesWithPpmData,
@@ -258,15 +271,6 @@ function ExplorerProjectIdPage() {
 		[projectId],
 	);
 
-	const handleImportOpen = useCallback(() => {
-		if (isKaggleAvailable !== undefined) {
-			return;
-		}
-		getKaggleStatus()
-			.then(setIsKaggleAvailable)
-			.catch(() => setIsKaggleAvailable(false));
-	}, [isKaggleAvailable]);
-
 	useEffect(() => {
 		if (projectValidity === "valid") {
 			setGraphContainerId(GRAPH_CONTAINER_ID);
@@ -370,6 +374,12 @@ function ExplorerProjectIdPage() {
 		[projectId],
 	);
 
+	const explorerTabs = EXPLORER_TABS.filter(
+		(tab) =>
+			(tab.id !== "stats" || statsEnabled) &&
+			(tab.id !== "scores" || hasScores),
+	);
+
 	const hasPattern =
 		(currentPattern?.groups?.length ?? 0) > 0 ||
 		currentPattern?.id !== undefined;
@@ -399,23 +409,24 @@ function ExplorerProjectIdPage() {
 					<SectionHeading title="Import" />
 					<ImportModal
 						onImport={handleFilesImport}
-						onImportKaggle={isKaggleAvailable ? handleKaggleImport : undefined}
-						onSearchKaggle={isKaggleAvailable ? handleKaggleSearch : undefined}
+						onImportKaggle={kaggleEnabled ? handleKaggleImport : undefined}
+						onSearchKaggle={kaggleEnabled ? handleKaggleSearch : undefined}
 						onSearchKaggleCompetitions={
-							isKaggleAvailable ? handleKaggleCompetitionsSearch : undefined
+							kaggleEnabled ? handleKaggleCompetitionsSearch : undefined
 						}
-						onOpen={handleImportOpen}
 						isImporting={isImporting}
 						render={<Button className="w-full">Import profiles</Button>}
 					/>
 				</div>
 
-				<div className="flex min-h-0 flex-1 flex-col gap-2">
-					<SectionHeading title="Saved patterns" />
-					<div className="min-h-0 flex-1 overflow-y-auto">
-						<ProfilePatternList />
+				{flinkEnabled && (
+					<div className="flex min-h-0 flex-1 flex-col gap-2">
+						<SectionHeading title="Saved patterns" />
+						<div className="min-h-0 flex-1 overflow-y-auto">
+							<ProfilePatternList />
+						</div>
 					</div>
-				</div>
+				)}
 			</div>
 			<ProfileExplorerPpmResultsBar
 				className="col-span-1"
@@ -426,7 +437,7 @@ function ExplorerProjectIdPage() {
 				hasPattern={hasPattern}
 			/>
 			<div className="col-span-5 flex min-h-0 flex-col gap-3">
-				{projectId && (
+				{flinkEnabled && projectId && (
 					<PatternDslEditor
 						className="h-56 shrink-0"
 						isExecuting={isLoading}
@@ -440,7 +451,7 @@ function ExplorerProjectIdPage() {
 					aria-label="Explorer views"
 					className="flex shrink-0 items-center gap-1 border-b pb-2"
 				>
-					{EXPLORER_TABS.map((tab) => (
+					{explorerTabs.map((tab) => (
 						<button
 							key={tab.id}
 							type="button"
@@ -475,6 +486,19 @@ function ExplorerProjectIdPage() {
 							graphRenderer={renderer.current}
 						/>
 					</div>
+
+					{activeTab === "scores" && hasScores && (
+						<div className="h-full overflow-y-auto">
+							<ProfileScoreDistributionChart />
+						</div>
+					)}
+
+					{activeTab === "stats" && statsEnabled && (
+						<div className="grid h-full grid-cols-2 gap-4 overflow-y-auto">
+							<ProfilePatternStatsFreqMatrix />
+							<ProfileStepsFrequencyChart />
+						</div>
+					)}
 
 					{activeTab === "code" && (
 						<div className="h-full">

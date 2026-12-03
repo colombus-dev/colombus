@@ -2,12 +2,17 @@ import type { StateCreator } from "zustand";
 import { create } from "zustand";
 import { devtools, persist } from "zustand/middleware";
 import type { PpmNodesDisplayMode } from "@/configuration";
-import type { Pattern, PpmResult } from "@/lib/types";
+import type { Features, Pattern, PpmResult } from "@/lib/types";
 
 interface AuthSlice {
 	jwtToken?: string;
 	jwtExpiry?: number;
 	setJwtToken: (token: string | undefined, expiry?: number) => void;
+}
+
+interface FeaturesSlice {
+	features: Features;
+	setFeatures: (features: Features) => void;
 }
 
 interface PatternSlice {
@@ -54,10 +59,26 @@ interface ProjectSlice {
 
 interface ColombusStore
 	extends AuthSlice,
+		FeaturesSlice,
 		PatternSlice,
 		GraphCustomizationSlice,
 		ProfilesSlice,
 		ProjectSlice {}
+
+const createFeaturesSlice: StateCreator<
+	ColombusStore,
+	[],
+	[],
+	FeaturesSlice
+> = (set) => ({
+	features: {
+		flink_enabled: false,
+		kaggle_enabled: false,
+		ml_profiler_enabled: false,
+		stats_enabled: false,
+	},
+	setFeatures: (features) => set((state) => ({ ...state, features })),
+});
 
 const createPatternSlice: StateCreator<ColombusStore, [], [], PatternSlice> = (
 	set,
@@ -175,6 +196,7 @@ export const useColombusStore = create<ColombusStore>()(
 		persist(
 			(...a) => ({
 				...createAuthSlice(...a),
+				...createFeaturesSlice(...a),
 				...createPatternSlice(...a),
 				...createGraphCustomizationSlice(...a),
 				...createProfilesSlice(...a),

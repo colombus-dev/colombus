@@ -9,6 +9,7 @@ from fastapi import HTTPException
 from pydantic import BaseModel
 from sqlmodel import Session
 
+from app.exceptions import MlProfilerDisabledException
 from app.service.notebook import convert_to_profiles
 from app.settings import get_settings
 from app.utils.save_notebook_sql import save_notebook_as_sql
@@ -100,6 +101,8 @@ async def pull_kaggle_notebooks(
     slugs: list[str],
     scores: dict[str, float] | None = None,
 ) -> list[str]:
+    if not get_settings().is_ml_profiler_enabled:
+        raise MlProfilerDisabledException()
     api, _ = get_kaggle_api_and_client()
 
     with tempfile.TemporaryDirectory() as tmp_dir:

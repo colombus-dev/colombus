@@ -37,11 +37,12 @@ services:
       DB_USERNAME: ${DB_USERNAME}
       DB_PASSWORD: ${DB_PASSWORD}
       DB_NAME: ${DB_NAME}
-      FLINK_GATEWAY_API_URL_PREFIX: ${FLINK_GATEWAY_API_URL_PREFIX}
-      ML_PROFILER_API_URL_PREFIX: ${ML_PROFILER_API_URL_PREFIX}
+      FLINK_GATEWAY_API_URL_PREFIX: ${FLINK_GATEWAY_API_URL_PREFIX:-}
+      ML_PROFILER_API_URL_PREFIX: ${ML_PROFILER_API_URL_PREFIX:-}
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID}
       ALLOWED_GOOGLE_EMAILS: ${ALLOWED_GOOGLE_EMAILS}
       JWT_SECRET: ${JWT_SECRET}
+      STATS_ENABLED: ${STATS_ENABLED:-false}
       KAGGLE_KEY: ${KAGGLE_KEY:-}
       KAGGLE_USERNAME: ${KAGGLE_USERNAME:-}
     tty: true
@@ -55,9 +56,6 @@ services:
     depends_on:
       colombus_postgresql:
         condition: service_healthy
-      flink_gateway:
-        condition: service_healthy
-        required: false
   colombus_postgresql:
     image: postgres:17.4
     environment:

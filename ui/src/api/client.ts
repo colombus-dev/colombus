@@ -1,5 +1,10 @@
 import axios from "axios";
-import type { KaggleNotebookList, PatternGroup, PpmResult } from "@/lib/types";
+import type {
+	AppConfig,
+	KaggleNotebookList,
+	PatternGroup,
+	PpmResult,
+} from "@/lib/types";
 import { Pattern } from "@/lib/types";
 import { useColombusStore } from "@/store";
 
@@ -180,12 +185,14 @@ export async function getProject(projectId: string) {
 
 export async function postNotebookOrProfiles(projectId: string, files: File[]) {
 	const formData = new FormData();
-	for (const file of files)
-		file.name.endsWith(ProfileFileExtension)
+	for (const file of files) {
+		const name = file.name.toLowerCase();
+		name.endsWith(ProfileFileExtension)
 			? formData.append("profile_files", file)
-			: file.name.endsWith(NotebookFileExtension)
+			: name.endsWith(NotebookFileExtension)
 				? formData.append("notebook_files", file)
 				: console.assert("Failed to upload unknown file type {file.name}");
+	}
 	return await axiosInstance
 		.post<string[]>(`/projects/${projectId}/profiles`, formData, {
 			headers: {
@@ -253,12 +260,6 @@ export async function searchKaggleCompetitions(
 		.then(({ data }) => data);
 }
 
-export async function getKaggleStatus() {
-	return await axiosInstance
-		.get<{ available: boolean }>("/kaggle/status")
-		.then(({ data }) => data.available);
-}
-
 export async function getKaggleCompetitionNotebooks(
 	projectId: string,
 	competition: string,
@@ -318,13 +319,8 @@ export async function postFrequentStepsData(
 		.then(({ data }) => data.map((d) => ({ step: d[0], frequency: d[1] })));
 }
 
-export async function getAuthConfig(): Promise<{
-	auth_required: boolean;
-	google_client_id: string;
-}> {
-	return await axiosInstance
-		.get<{ auth_required: boolean; google_client_id: string }>("/auth/config")
-		.then(({ data }) => data);
+export async function getAppConfig() {
+	return await axiosInstance.get<AppConfig>("/config").then(({ data }) => data);
 }
 
 export async function authGoogle(credential: string) {

@@ -1,5 +1,5 @@
 import App from "@/App.tsx";
-import { getAuthConfig } from "@/api/client";
+import { getAppConfig } from "@/api/client";
 import Home from "@/components/home.tsx";
 import { ThemeProvider } from "@/components/theme-provider";
 import { Toaster } from "@/components/ui/sonner";
@@ -11,6 +11,7 @@ import { createRoot } from "react-dom/client";
 import { BrowserRouter, Route, Routes } from "react-router";
 import { PATH } from "@/lib/constants";
 import ExplorerProjectIdPage from "@/pages/explorer/:projectId";
+import { useColombusStore } from "@/store";
 
 const NotFound = () => (
 	<div className="flex flex-col items-center justify-center h-full space-y-4">
@@ -20,7 +21,8 @@ const NotFound = () => (
 );
 
 async function bootstrap() {
-	const { auth_required, google_client_id } = await getAuthConfig();
+	const { auth_required, google_client_id, features } = await getAppConfig();
+	useColombusStore.getState().setFeatures(features);
 
 	// biome-ignore lint/style/noNonNullAssertion: standard react code
 	createRoot(document.getElementById("root")!).render(

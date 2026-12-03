@@ -11,6 +11,7 @@ from app.dependencies import APIKeyDeps
 from app.models.sql_model import initialize
 from app.routers import (
     auth_router,
+    config_router,
     pattern_router,
     profile_router,
     project_router,
@@ -60,6 +61,7 @@ def create_app() -> FastAPI:
 
     # TODO: add security dependency
     application.include_router(auth_router.router)
+    application.include_router(config_router.router)
     application.include_router(
         project_router.router, tags=["project"], dependencies=[APIKeyDeps]
     )
@@ -69,9 +71,10 @@ def create_app() -> FastAPI:
     application.include_router(
         pattern_router.router, tags=["pattern"], dependencies=[APIKeyDeps]
     )
-    application.include_router(
-        statistics_router.router, tags=["statistics"], dependencies=[APIKeyDeps]
-    )
+    if settings.stats_enabled:
+        application.include_router(
+            statistics_router.router, tags=["statistics"], dependencies=[APIKeyDeps]
+        )
     return application
 
 

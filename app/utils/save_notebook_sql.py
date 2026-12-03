@@ -25,16 +25,15 @@ def save_notebook_as_sql(
     for step in json_profile.source:
         tasks = step.get("tasks", [])
         for task in tasks if len(tasks) > 0 else [{}]:
-            attributes = task.get("attributes", task)
             instruction = MetaInstruction(
                 project_id=project_id,
                 step=step["name"],
-                library=blank_to_none(attributes.get("library")),
-                function=blank_to_none(attributes.get("function")),
-                algorithm_family=blank_to_none(attributes.get("algoFamily")),
-                algorithm_name=blank_to_none(attributes.get("algoName")),
-                metric=blank_to_none(attributes.get("metric")),
-                action=blank_to_none(attributes.get("action")),
+                library=blank_to_none(task.get("library")),
+                function=blank_to_none(task.get("function")),
+                algorithm_family=blank_to_none(task.get("algoFamily")),
+                algorithm_name=blank_to_none(task.get("algoName")),
+                metric=blank_to_none(task.get("metric")),
+                action=blank_to_none(task.get("action")),
             )
             instruction.codes.extend(
                 Code(content=code["name"]) for code in task.get("tasks", [])
