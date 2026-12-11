@@ -22,6 +22,8 @@ const mockNodes: GraphDefinition[] = [
 				algorithm_family: null,
 				algorithm_name: null,
 				library: null,
+				data_action: null,
+				composite_action: null,
 				number_children: 0,
 			},
 			{
@@ -31,6 +33,8 @@ const mockNodes: GraphDefinition[] = [
 				algorithm_family: null,
 				algorithm_name: null,
 				library: null,
+				data_action: null,
+				composite_action: null,
 				number_children: 0,
 			},
 			{
@@ -40,6 +44,8 @@ const mockNodes: GraphDefinition[] = [
 				algorithm_family: null,
 				algorithm_name: null,
 				library: null,
+				data_action: null,
+				composite_action: null,
 				number_children: 0,
 			},
 			{
@@ -49,6 +55,8 @@ const mockNodes: GraphDefinition[] = [
 				algorithm_family: null,
 				algorithm_name: null,
 				library: null,
+				data_action: null,
+				composite_action: null,
 				number_children: 0,
 			},
 		],
