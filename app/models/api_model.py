@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import Annotated, Any, Optional
+from typing import Annotated, Optional
 
 from pydantic import (
     BaseModel,
@@ -7,7 +7,11 @@ from pydantic import (
     PlainSerializer,
     StringConstraints,
     field_serializer,
+    model_validator,
 )
+
+from app.constants import DEFAULT_STEP, STEPS
+from app.models.sql_model import MetaInstruction
 
 IdStr = Annotated[int, PlainSerializer(str, return_type=str, when_used="json")]
 
@@ -26,7 +30,8 @@ class MetaInstructionNode(BaseModel):
     algorithm_family: str | None
     algorithm_name: str | None
     metric: str | None
-    action: str | None
+    data_action: str | None
+    composite_action: str | None
     codes: list[CodeNode]
 
 
@@ -53,13 +58,45 @@ class ProfileMetadata(BaseModel):
         return str(generation_date)
 
 
+class Annotation(BaseModel):
+    key: str
+    value: str
+
+
+class CodeElement(BaseModel):
+    start_line: int
+    start_col: int
+    end_line: int
+    end_col: int
+    code: str
+    annotations: list[Annotation]
+
+    @property
+    def labels(self) -> dict[str, str]:
+        keys = MetaInstruction.filter_keys()
+        return {
+            MetaInstruction.step.key: DEFAULT_STEP,
+            **{
+                a.key: a.value
+                for a in self.annotations
+                if a.key in keys and a.value != ""
+            },
+        }
+
+    @model_validator(mode="after")
+    def validate_step(self) -> "CodeElement":
+        step = self.labels[MetaInstruction.step.key]
+        if step not in STEPS:
+            raise ValueError(f"Unknown step '{step}', expected one of: {STEPS}")
+        return self
+
+
 class Profile(BaseModel):
     name: str
     profile_metadata: ProfileMetadata = Field(
         alias="metadata"
     )  # use alias to avoid confusion with aql_model inherited metadata
-    source: list[Any]
-    outputs: dict[str, str]
+    code_elements: list[CodeElement]
     score: Optional[float] = Field(default=None)
 
 

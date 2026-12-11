@@ -98,7 +98,8 @@ class MetaInstruction(Base, kw_only=True):
     algorithm_family: OptionalStr = indexed(default=None)
     algorithm_name: OptionalStr = indexed(default=None)
     metric: OptionalStr = indexed(default=None)
-    action: OptionalStr = indexed(default=None)
+    data_action: OptionalStr = indexed(default=None)
+    composite_action: OptionalStr = indexed(default=None)
 
     codes: sqlalchemy.orm.Mapped[list["Code"]] = children("Code.id")
 
