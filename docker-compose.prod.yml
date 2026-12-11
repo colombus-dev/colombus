@@ -1,19 +1,21 @@
 services:
   colombus_ui:
-    image: ghcr.io/colombus-dev/colombus-ui:latest
+    image: ghcr.io/colombus-dev/colombus-ui:${COLOMBUS_TAG:-latest}
     restart: unless-stopped
     labels:
       wud.watch: "true"
       wud.watch.digest: "true"
+      wud.trigger.exclude: "${COLOMBUS_TAG:+docker.auto}"
     networks:
       - colombus-net
 
   colombus_app:
-    image: ghcr.io/colombus-dev/colombus-app:latest
+    image: ghcr.io/colombus-dev/colombus-app:${COLOMBUS_TAG:-latest}
     restart: unless-stopped
     labels:
       wud.watch: "true"
       wud.watch.digest: "true"
+      wud.trigger.exclude: "${COLOMBUS_TAG:+docker.auto}"
     environment:
       APP_HOST: https://${DOMAIN}
       APP_PORT: 443
