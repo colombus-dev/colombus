@@ -7,7 +7,7 @@ QUERY_TIMEOUT_SECONDS = 30
 
 DEFAULT_STEP = "Other"
 
-__TMP_ENCODING_MAPPING = {
+STEP_CODES_BY_NAME = {
     "Data Collection": "a",
     "Data Preparation": "b",
     "Data Modeling": "c",
@@ -17,4 +17,4 @@ __TMP_ENCODING_MAPPING = {
     DEFAULT_STEP: "o",
 }
 
-STEPS = list(__TMP_ENCODING_MAPPING.keys())
+STEPS = list(STEP_CODES_BY_NAME.keys())

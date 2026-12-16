@@ -1,4 +1,4 @@
-from app.constants import __TMP_ENCODING_MAPPING
+from app.constants import STEPS
 from app.exceptions import InvalidPatternDefinitionException
 from app.models.api_model import PatternGroup
 from app.models.sql_model import MetaInstruction
@@ -46,11 +46,10 @@ def convert_pattern_to_flink(
             raise InvalidPatternDefinitionException(
                 f"A repeat count cannot exceed {MAX_REPEAT}."
             )
-        unknown_steps = set(group.steps) - set(__TMP_ENCODING_MAPPING)
+        unknown_steps = set(group.steps) - set(STEPS)
         if len(unknown_steps) > 0:
             raise InvalidPatternDefinitionException(
-                f"Unknown steps {sorted(unknown_steps)}, expected one of: "
-                f"{list(__TMP_ENCODING_MAPPING)}"
+                f"Unknown steps {sorted(unknown_steps)}, expected one of: " f"{STEPS}"
             )
 
         name = f"G{index}"
