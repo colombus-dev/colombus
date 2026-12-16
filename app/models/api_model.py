@@ -106,7 +106,6 @@ class Profile(BaseModel):
 class PpmResult(BaseModel):
     profile_id: IdStr
     profile_name: str
-    occurrences: int
 
 
 class Pattern(BaseModel):

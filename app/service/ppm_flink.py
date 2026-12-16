@@ -40,10 +40,6 @@ async def run_ppm_flink(
         raise FlinkGatewayUnavailableException()
 
     return [
-        PpmResult(
-            profile_id=match["id"],
-            profile_name=match["name"],
-            occurrences=match["occurrences"],
-        )
+        PpmResult(profile_id=match["id"], profile_name=match["name"])
         for match in matches
     ]
