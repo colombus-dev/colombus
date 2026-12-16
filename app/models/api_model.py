@@ -11,6 +11,7 @@ from pydantic import (
 )
 
 from app.constants import DEFAULT_STEP, STEPS
+from app.exceptions import UnsupportedTaxonomyException
 from app.models.sql_model import MetaInstruction
 
 IdStr = Annotated[int, PlainSerializer(str, return_type=str, when_used="json")]
@@ -87,7 +88,7 @@ class CodeElement(BaseModel):
     def validate_step(self) -> "CodeElement":
         step = self.labels[MetaInstruction.step.key]
         if step not in STEPS:
-            raise ValueError(f"Unknown step '{step}', expected one of: {STEPS}")
+            raise UnsupportedTaxonomyException(STEPS)
         return self
 
 

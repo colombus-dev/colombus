@@ -4,8 +4,10 @@ from typing import Any
 
 import httpx
 from fastapi import HTTPException
+from pydantic import ValidationError
 
 from app.exceptions import (
+    InvalidProfileException,
     MlProfilerDisabledException,
     MlProfilerUnavailableException,
 )
@@ -66,4 +68,7 @@ async def convert_to_profiles(
     except httpx.HTTPError as exc:
         logger.exception("ML profiler is unreachable")
         raise MlProfilerUnavailableException() from exc
-    return [Profile.model_validate(p) for p in response.json()]
+    try:
+        return [Profile.model_validate(p) for p in response.json()]
+    except ValidationError as exc:
+        raise InvalidProfileException() from exc
