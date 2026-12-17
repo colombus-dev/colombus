@@ -41,7 +41,9 @@ class ProfileExistsException(HTTPException):
 
 class UnsupportedTaxonomyException(HTTPException):
     def __init__(self, allowed_taxonomies: list[str]) -> None:
-        detail = f"Unsupported taxonomy. Expected values: {allowed_taxonomies}"
+        detail = (
+            f"Unsupported taxonomy. Expected values: {', '.join(allowed_taxonomies)}"
+        )
         super().__init__(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=detail,
