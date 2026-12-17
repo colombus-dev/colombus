@@ -96,7 +96,6 @@ const meta = {
 	},
 	argTypes: {
 		overrideSelectedNodeId: { table: { disable: true } },
-		overridePattern: { table: { disable: true } },
 	},
 	tags: ["autodocs"],
 } satisfies Meta<typeof ProfileCodeViewer>;
@@ -108,18 +107,6 @@ export const Default: Story = {
 	args: {
 		nodes: mockNodes,
 		overrideSelectedNodeId: "notebook_1",
-		overridePattern: null,
-	},
-};
-
-export const WithPatternMatched: Story = {
-	args: {
-		nodes: mockNodes,
-		overrideSelectedNodeId: "notebook_1",
-		overridePattern: {
-			name: "Data Collection Pattern",
-			groups: [{ name: "g1", steps: ["Data Collection"] }],
-		},
 	},
 };
 
@@ -134,6 +121,5 @@ export const NoProfileSelected: Story = {
 	args: {
 		nodes: mockNodes,
 		overrideSelectedNodeId: null,
-		overridePattern: null,
 	},
 };

@@ -13,20 +13,17 @@ import {
 	SelectValue,
 } from "@/components/ui/select";
 import { getStepIcon, stepsColorsMapping } from "@/configuration";
-import type { Pattern } from "@/lib/types";
 import { hexToRgba } from "@/lib/utils";
 import { useColombusStore } from "@/store";
 
 interface ProfileCodeViewerProps {
 	nodes?: GraphDefinition[];
 	overrideSelectedNodeId?: string | null;
-	overridePattern?: Pattern | null;
 }
 
 export default function ProfileCodeViewer({
 	nodes,
 	overrideSelectedNodeId,
-	overridePattern,
 }: ProfileCodeViewerProps) {
 	const storeSelectedNodeId = useColombusStore(
 		(state) => state.selectedProfileNodeId,
@@ -43,8 +40,15 @@ export default function ProfileCodeViewer({
 			? overrideSelectedNodeId
 			: storeSelectedNodeId;
 
+	const [selectedStepIds, setSelectedStepIds] = useState<Set<string>>(
+		new Set(),
+	);
+	const scrollContainerRef = useRef<HTMLDivElement>(null);
+
 	const handleNodeSelect = useCallback(
 		(id: string | null) => {
+			setSelectedStepIds(new Set());
+			scrollContainerRef.current?.scrollTo(0, 0);
 			setSelectedProfileNodeId(id);
 			if (id && nodes) {
 				const node = nodes.find((n) => n.id === id);
@@ -55,15 +59,6 @@ export default function ProfileCodeViewer({
 		},
 		[nodes, setSelectedProfileNodeId, setSelectedProfileId],
 	);
-
-	const [selectedStepIds, setSelectedStepIds] = useState<Set<string>>(
-		new Set(),
-	);
-	const scrollContainerRef = useRef<HTMLDivElement>(null);
-
-	const storePattern = useColombusStore((state) => state.currentPattern);
-	const currentPattern =
-		overridePattern !== undefined ? overridePattern : storePattern;
 
 	useEffect(() => {
 		if (!nodes || nodes.length === 0) {
@@ -86,8 +81,6 @@ export default function ProfileCodeViewer({
 	}, [nodes, selectedNodeId]);
 
 	const displayedSteps = activeNode?.steps || [];
-
-	const matchedStepIds = useMemo(() => new Set<string>(), []);
 
 	const getStepCode = useCallback((node: GraphDefinition, step: StepNode) => {
 		const stepMeta =
@@ -162,17 +155,6 @@ export default function ProfileCodeViewer({
 		[stepLineRanges, scrollToLine],
 	);
 
-	useEffect(() => {
-		if (currentPattern && matchedStepIds.size > 0) {
-			const firstRange = stepLineRanges.find((r) =>
-				matchedStepIds.has(r.stepId),
-			);
-			if (firstRange) {
-				scrollToLine(firstRange.startLine);
-			}
-		}
-	}, [currentPattern, matchedStepIds, stepLineRanges, scrollToLine]);
-
 	if (!nodes || nodes.length === 0) {
 		return (
 			<div className="flex flex-col items-center justify-center h-full min-h-[350px] p-8 text-slate-500">
@@ -244,9 +226,6 @@ export default function ProfileCodeViewer({
 					)}
 					{displayedSteps.map((step) => {
 						const currentStepColor = stepsColorsMapping[step.name] || "#22d3ee";
-						const isMatched = currentPattern
-							? matchedStepIds.has(step.id)
-							: true;
 						const isSelected = selectedStepIds.has(step.id);
 
 						return (
@@ -257,7 +236,6 @@ export default function ProfileCodeViewer({
 									relative w-full group cursor-pointer text-left focus:outline-none focus:ring-2 focus:ring-slate-400
 									rounded-lg overflow-hidden transition-all duration-200 border border-transparent
 									${isSelected ? "shadow-[0_2px_10px_rgba(0,0,0,0.06)] bg-white" : "hover:bg-slate-50 dark:hover:bg-slate-800/50"}
-									${!isMatched ? "opacity-40" : "opacity-100"}
 								`}
 								onClick={() => handleStepClick(step.id)}
 								style={{
@@ -276,9 +254,7 @@ export default function ProfileCodeViewer({
 											: "transparent",
 										borderLeftColor: isSelected
 											? currentStepColor
-											: isMatched && currentPattern
-												? hexToRgba(currentStepColor, 0.5)
-												: "transparent",
+											: "transparent",
 									}}
 								>
 									<div className="flex items-center space-x-3 relative z-10 w-full">
@@ -376,16 +352,9 @@ export default function ProfileCodeViewer({
 										const isSelected = selectedStepIds.has(
 											matchingStepRange.stepId,
 										);
-										const isMatched =
-											currentPattern &&
-											matchedStepIds.has(matchingStepRange.stepId);
-
 										if (isSelected) {
 											baseStyle.backgroundColor = hexToRgba(stepColor, 0.25);
 											baseStyle.borderLeft = `3px solid ${stepColor}`;
-										} else if (isMatched) {
-											baseStyle.backgroundColor = hexToRgba(stepColor, 0.12);
-											baseStyle.borderLeft = `3px solid ${hexToRgba(stepColor, 0.6)}`;
 										}
 
 										return {

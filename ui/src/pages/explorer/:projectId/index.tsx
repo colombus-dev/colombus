@@ -83,6 +83,7 @@ function ExplorerProjectIdPage() {
 	const setAvailableProfileIds = useColombusStore(
 		(state) => state.setAvailableProfileIds,
 	);
+	const setProfilesNames = useColombusStore((state) => state.setProfilesNames);
 	const availableProfileIds = useColombusStore(
 		(state) => state.availableProfileIds,
 	);
@@ -148,11 +149,18 @@ function ExplorerProjectIdPage() {
 			);
 			setIsLoading(false);
 		};
-		const applyPpmResults = (results: PpmResult[]) =>
+		const applyPpmResults = (results: PpmResult[]) => {
+			setProfilesNames({
+				...useColombusStore.getState().profilesNames,
+				...Object.fromEntries(
+					results.map((result) => [result.profile_id, result.profile_name]),
+				),
+			});
 			applyResults(
 				[...new Set(results.map(({ profile_id }) => profile_id))],
 				results,
 			);
+		};
 		const handleError = (error: unknown) => {
 			if (cancelled) {
 				return;
@@ -194,6 +202,7 @@ function ExplorerProjectIdPage() {
 		setFilteredProfileIds,
 		setAvailableProfileIds,
 		setAvailableProfilesWithPpmData,
+		setProfilesNames,
 	]);
 
 	useEffect(() => {
@@ -226,12 +235,6 @@ function ExplorerProjectIdPage() {
 			cancelled = true;
 		};
 	}, [projectId, filteredProfileIds]);
-
-	useEffect(() => {
-		if (isLoading) {
-			setFilteredWorkflowsNodes([]);
-		}
-	}, [isLoading]);
 
 	const handleFilesImport = useCallback(
 		async (files: File[]) => {
@@ -326,7 +329,7 @@ function ExplorerProjectIdPage() {
 							}),
 						);
 					}
-					return promiseChain.then(() => {
+					return promiseChain.finally(() => {
 						setPostedProfiles(allPosted);
 					});
 				})
