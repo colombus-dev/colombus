@@ -31,21 +31,19 @@ jobs:
 
       - name: Generate tags (app)
         id: meta-app
-        uses: docker/metadata-action@v5
+        uses: docker/metadata-action@v6
         with:
           images: ${{ env.IMAGE_PREFIX }}/colombus-app
           tags: |
-            type=raw,value=latest
             type=sha,prefix=,format=short
             type=semver,pattern={{version}}
 
       - name: Generate tags (ui)
         id: meta-ui
-        uses: docker/metadata-action@v5
+        uses: docker/metadata-action@v6
         with:
           images: ${{ env.IMAGE_PREFIX }}/colombus-ui
           tags: |
-            type=raw,value=latest
             type=sha,prefix=,format=short
             type=semver,pattern={{version}}
 

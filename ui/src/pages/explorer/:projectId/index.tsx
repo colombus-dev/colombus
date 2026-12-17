@@ -13,7 +13,7 @@ import {
 	searchKaggleCompetitions,
 } from "@/api/client";
 import GraphContainer from "@/components/graph-container";
-import ImportModal from "@/components/import-modal";
+import ImportModal, { type ImportFailure } from "@/components/import-modal";
 import ProfileCodeViewer from "@/components/profile-code-viewer";
 import ProfileExplorerPpmResultsBar from "@/components/profile-explorer-ppm-results-bar";
 import PatternDslEditor from "@/components/profile-pattern-dsl-editor";
@@ -83,6 +83,7 @@ function ExplorerProjectIdPage() {
 	const setAvailableProfileIds = useColombusStore(
 		(state) => state.setAvailableProfileIds,
 	);
+	const setProfilesNames = useColombusStore((state) => state.setProfilesNames);
 	const availableProfileIds = useColombusStore(
 		(state) => state.availableProfileIds,
 	);
@@ -148,11 +149,18 @@ function ExplorerProjectIdPage() {
 			);
 			setIsLoading(false);
 		};
-		const applyPpmResults = (results: PpmResult[]) =>
+		const applyPpmResults = (results: PpmResult[]) => {
+			setProfilesNames({
+				...useColombusStore.getState().profilesNames,
+				...Object.fromEntries(
+					results.map((result) => [result.profile_id, result.profile_name]),
+				),
+			});
 			applyResults(
 				[...new Set(results.map(({ profile_id }) => profile_id))],
 				results,
 			);
+		};
 		const handleError = (error: unknown) => {
 			if (cancelled) {
 				return;
@@ -194,6 +202,7 @@ function ExplorerProjectIdPage() {
 		setFilteredProfileIds,
 		setAvailableProfileIds,
 		setAvailableProfilesWithPpmData,
+		setProfilesNames,
 	]);
 
 	useEffect(() => {
@@ -227,46 +236,30 @@ function ExplorerProjectIdPage() {
 		};
 	}, [projectId, filteredProfileIds]);
 
-	useEffect(() => {
-		if (isLoading) {
-			setFilteredWorkflowsNodes([]);
-		}
-	}, [isLoading]);
-
 	const handleFilesImport = useCallback(
-		(files: File[]) => {
-			if (!files || files.length === 0 || !projectId) {
-				return Promise.resolve();
+		async (files: File[]) => {
+			const failures: ImportFailure[] = [];
+			if (!projectId) {
+				return failures;
 			}
 			setIsImporting(true);
 
-			let allPosted: string[] = [];
-			let promiseChain = Promise.resolve();
-
-			for (let i = 0; i < files.length; i++) {
-				promiseChain = promiseChain.then(() =>
-					postNotebookOrProfiles(projectId, [files[i]]).then((r) => {
-						allPosted = [...allPosted, ...r];
-					}),
-				);
+			const imported: string[] = [];
+			for (const file of files) {
+				try {
+					imported.push(...(await postNotebookOrProfiles(projectId, [file])));
+				} catch (error) {
+					console.error(`Failed to import ${file.name}`, error);
+					failures.push({
+						file,
+						reason: getApiErrorMessage(error, "Import failed."),
+					});
+				}
 			}
 
-			return promiseChain
-				.then(() => {
-					setPostedProfiles(allPosted);
-				})
-				.catch((error) => {
-					console.error("Failed to import profile(s)", error);
-					throw new Error(
-						getApiErrorMessage(
-							error,
-							"Failed to import file(s). Please check the file format.",
-						),
-					);
-				})
-				.finally(() => {
-					setIsImporting(false);
-				});
+			setPostedProfiles(imported);
+			setIsImporting(false);
+			return failures;
 		},
 		[projectId],
 	);
@@ -336,7 +329,7 @@ function ExplorerProjectIdPage() {
 							}),
 						);
 					}
-					return promiseChain.then(() => {
+					return promiseChain.finally(() => {
 						setPostedProfiles(allPosted);
 					});
 				})

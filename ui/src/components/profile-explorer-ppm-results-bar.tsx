@@ -14,13 +14,6 @@ interface ProfileExplorerPpmResultsBarProps
 	hasPattern?: boolean;
 }
 
-type ResultMetric = "matches" | "score";
-
-const METRIC_LABELS: Record<ResultMetric, string> = {
-	matches: "Matches",
-	score: "Score",
-};
-
 const SKELETON_ROWS = ["a", "b", "c", "d", "e", "f", "g", "h"];
 const RENDER_CHUNK_SIZE = 200;
 const LOAD_MORE_THRESHOLD_PX = 200;
@@ -39,9 +32,6 @@ const ProfileExplorerPpmResultsBar: React.FunctionComponent<
 	const availableProfileIds = useColombusStore(
 		(state) => state.availableProfileIds,
 	);
-	const availableProfilesWithPpmData = useColombusStore(
-		(state) => state.availableProfilesWithPpmData,
-	);
 	const filteredProfileIds = useColombusStore(
 		(state) => state.filteredProfileIds,
 	);
@@ -53,37 +43,16 @@ const ProfileExplorerPpmResultsBar: React.FunctionComponent<
 	);
 	const profilesNames = useColombusStore((state) => state.profilesNames);
 	const profilesScores = useColombusStore((state) => state.profilesScores);
-	const [chosenMetric, setChosenMetric] = useState<ResultMetric>("matches");
-
 	const selectedIds = useMemo(() => {
 		const available = new Set(availableProfileIds);
 		return new Set(filteredProfileIds.filter((id) => available.has(id)));
 	}, [availableProfileIds, filteredProfileIds]);
 
-	const matchCounts = useMemo(() => {
-		const counts = new Map<string, number>();
-		for (const { profile_id, occurrences } of availableProfilesWithPpmData) {
-			counts.set(profile_id, (counts.get(profile_id) ?? 0) + occurrences);
-		}
-		return counts;
-	}, [availableProfilesWithPpmData]);
-
-	const availableMetrics = useMemo(() => {
-		const metrics: ResultMetric[] = [];
-		if (hasPattern) {
-			metrics.push("matches");
-		}
-		if (
-			availableProfileIds.some((id) => typeof profilesScores[id] === "number")
-		) {
-			metrics.push("score");
-		}
-		return metrics;
-	}, [hasPattern, availableProfileIds, profilesScores]);
-
-	const metric = availableMetrics.includes(chosenMetric)
-		? chosenMetric
-		: availableMetrics[0];
+	const hasScores = useMemo(
+		() =>
+			availableProfileIds.some((id) => typeof profilesScores[id] === "number"),
+		[availableProfileIds, profilesScores],
+	);
 
 	const visibleIds = useMemo(() => {
 		const query = resultSearchFilter.trim().toLowerCase();
@@ -171,7 +140,6 @@ const ProfileExplorerPpmResultsBar: React.FunctionComponent<
 				{visibleIds.slice(0, renderCount).map((id) => {
 					const isSelected = selectedIds.has(id);
 					const checkboxId = `result-cb-${id}`;
-					const matchCount = matchCounts.get(id);
 					const score = profilesScores[id];
 					return (
 						<li
@@ -193,15 +161,7 @@ const ProfileExplorerPpmResultsBar: React.FunctionComponent<
 							>
 								{profilesNames[id] ?? id}
 							</Label>
-							{metric === "matches" && matchCount !== undefined && (
-								<span
-									title={`${matchCount} ${matchCount === 1 ? "match" : "matches"}`}
-									className="shrink-0 text-xs tabular-nums text-muted-foreground"
-								>
-									{matchCount}
-								</span>
-							)}
-							{metric === "score" && (
+							{hasScores && (
 								<span
 									title={
 										typeof score === "number"
@@ -251,29 +211,6 @@ const ProfileExplorerPpmResultsBar: React.FunctionComponent<
 				className="h-8"
 				disabled={!isReady || availableProfileIds.length === 0}
 			/>
-			{availableMetrics.length > 1 && (
-				<fieldset
-					aria-label="Value shown per notebook"
-					className="m-0 flex min-w-0 gap-1 rounded-md border-0 bg-muted p-0.5"
-				>
-					{availableMetrics.map((option) => (
-						<button
-							key={option}
-							type="button"
-							aria-pressed={metric === option}
-							onClick={() => setChosenMetric(option)}
-							className={cn(
-								"flex-1 cursor-pointer rounded px-2 py-1 text-xs font-medium transition-colors",
-								metric === option
-									? "bg-background text-foreground shadow-sm"
-									: "text-muted-foreground hover:text-foreground",
-							)}
-						>
-							{METRIC_LABELS[option]}
-						</button>
-					))}
-				</fieldset>
-			)}
 			<div className="flex items-center justify-between gap-2 border-b px-1 pb-2">
 				<span className="text-xs tabular-nums text-muted-foreground">
 					{selectedIds.size} selected

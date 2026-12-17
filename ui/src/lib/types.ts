@@ -76,7 +76,6 @@ export const PatternGroup: z.ZodType<PatternGroup> = basePatternGroup
 export const PpmResult = z.object({
 	profile_id: z.string(),
 	profile_name: z.string(),
-	occurrences: z.number(),
 });
 
 export type PpmResult = z.infer<typeof PpmResult>;

@@ -27,8 +27,13 @@ import type { KaggleNotebookList } from "@/lib/types";
 import { useColombusStore } from "@/store";
 import { Label } from "./ui/label";
 
+export interface ImportFailure {
+	file: File;
+	reason: string;
+}
+
 interface ImportModalProps {
-	onImport: (files: File[]) => Promise<void>;
+	onImport: (files: File[]) => Promise<ImportFailure[]>;
 	onImportKaggle?: (payload: {
 		competition?: string;
 		slugs?: string[];
@@ -73,6 +78,8 @@ export default function ImportModal({
 	const [open, setOpen] = useState(false);
 	const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
 	const [dropError, setDropError] = useState(false);
+	const [failures, setFailures] = useState<ImportFailure[]>([]);
+	const [importedCount, setImportedCount] = useState(0);
 	const [serverError, setServerError] = useState<string | null>(null);
 	const [tab, setTab] = useState<"pc" | "kaggle">("pc");
 	const [competition, setCompetition] = useState("");
@@ -198,6 +205,7 @@ export default function ImportModal({
 				});
 			}
 			setServerError(null);
+			setFailures([]);
 		},
 		[hasAcceptedExtension],
 	);
@@ -235,17 +243,13 @@ export default function ImportModal({
 		setSelectedFiles((prev) => prev.filter((_, i) => i !== index));
 	};
 
-	const handleImportClick = () => {
+	const handleImportClick = async () => {
 		if (selectedFiles.length === 0) return;
-		onImport(selectedFiles)
-			.then(() => {
-				setOpen(false);
-				setSelectedFiles([]);
-				setServerError(null);
-			})
-			.catch((error: any) => {
-				setServerError(error.message);
-			});
+		const failed = await onImport(selectedFiles);
+		setImportedCount(selectedFiles.length - failed.length);
+		setFailures(failed);
+		setSelectedFiles(failed.map((failure) => failure.file));
+		if (failed.length === 0) setOpen(false);
 	};
 
 	const handleKaggleImportClick = () => {
@@ -299,6 +303,7 @@ export default function ImportModal({
 			if (!newOpen) {
 				setSelectedFiles([]);
 				setDropError(false);
+				setFailures([]);
 				setServerError(null);
 				setCompetition("");
 				setSearchedNotebooks(null);
@@ -365,36 +370,44 @@ export default function ImportModal({
 									className={`flex-1 min-h-62.5 border-2 border-dashed rounded-xl p-10 flex flex-col items-center justify-center transition-colors cursor-pointer ${
 										isDragActive
 											? "border-blue-500 bg-blue-50/50 dark:bg-blue-900/20"
-											: (dropError || serverError)
+											: dropError
 												? "border-red-500 bg-red-50/50 dark:border-red-500/50 dark:bg-red-900/20"
 												: "border-slate-200 hover:border-slate-300 bg-slate-50 hover:bg-slate-100 dark:border-slate-800 dark:bg-slate-900 dark:hover:bg-slate-800"
 									}`}
 								>
 									<input {...getInputProps()} />
 									<div
-										className={`p-4 rounded-full shadow-sm mb-4 ${dropError || serverError ? "bg-red-100 dark:bg-red-950/50" : "bg-white dark:bg-slate-950"}`}
+										className={`p-4 rounded-full shadow-sm mb-4 ${dropError ? "bg-red-100 dark:bg-red-950/50" : "bg-white dark:bg-slate-950"}`}
 									>
 										<Upload
-											className={`w-8 h-8 ${dropError || serverError ? "text-red-500" : "text-slate-500"}`}
+											className={`w-8 h-8 ${dropError ? "text-red-500" : "text-slate-500"}`}
 										/>
 									</div>
 									<p
-										className={`text-sm font-medium mb-1 ${dropError || serverError ? "text-red-500" : "text-slate-900 dark:text-slate-100"}`}
+										className={`text-sm font-medium mb-1 ${dropError ? "text-red-500" : "text-slate-900 dark:text-slate-100"}`}
 									>
 										{isDragActive
 											? "Drop files here..."
 											: dropError
 												? "Invalid file format."
-												: serverError
-													? serverError
-													: "Click or drag files to upload"}
+												: "Click or drag files to upload"}
 									</p>
 									<p
-										className={`text-xs ${dropError || serverError ? "text-red-500/80" : "text-slate-500"}`}
+										className={`text-xs ${dropError ? "text-red-500/80" : "text-slate-500"}`}
 									>
 										Supported formats: {acceptedExtensions.join(", ")}
 									</p>
 								</div>
+
+								{failures.length > 0 && (
+									<p
+										role="alert"
+										className="mt-4 text-sm font-medium text-red-500"
+									>
+										{importedCount} imported, {failures.length} failed. Fix or
+										remove the files below and import again.
+									</p>
+								)}
 
 								{selectedFiles.length > 0 && (
 									<div className="mt-6 space-y-2 max-h-48 overflow-y-auto pr-2 shrink-0">
@@ -410,9 +423,18 @@ export default function ImportModal({
 													<div className="p-2 bg-blue-50 dark:bg-blue-900/30 rounded-md shrink-0">
 														<FileJson className="w-4 h-4 text-blue-600 dark:text-blue-400" />
 													</div>
-													<span className="text-sm font-medium truncate text-slate-700 dark:text-slate-300">
-														{file.name}
-													</span>
+													<div className="min-w-0">
+														<p className="text-sm font-medium truncate text-slate-700 dark:text-slate-300">
+															{file.name}
+														</p>
+														<p className="text-xs text-red-500 break-words whitespace-pre-line">
+															{
+																failures.find(
+																	(failure) => failure.file === file,
+																)?.reason
+															}
+														</p>
+													</div>
 												</div>
 												<button
 													type="button"

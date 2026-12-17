@@ -12,7 +12,7 @@ from sqlmodel import Session
 from app.exceptions import MlProfilerDisabledException
 from app.service.notebook import convert_to_profiles
 from app.settings import get_settings
-from app.utils.save_notebook_sql import save_notebook_as_sql
+from app.utils.save_notebook_sql import save_profiles
 
 logger = logging.getLogger(__name__)
 
@@ -129,10 +129,8 @@ async def pull_kaggle_notebooks(
                 slug = slug_safe.replace("---", "/")
                 if scores and slug in scores:
                     profile.score = scores[slug]
-            save_notebook_as_sql(project_id, profile, session)
-        session.commit()
 
-        return [profile.name for profile in profiles]
+        return save_profiles(project_id, profiles, session)
 
 
 from kagglesdk.search.types.search_api_service import (

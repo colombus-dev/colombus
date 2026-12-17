@@ -20,6 +20,8 @@ export type MetaInstructionNode = {
 	algorithm_name: string | null;
 	library: string | null;
 	function: string | null;
+	data_action: string | null;
+	composite_action: string | null;
 	number_children: number;
 };
 export type CodeNode = {

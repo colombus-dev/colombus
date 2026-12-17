@@ -1,12 +1,13 @@
 import logging
 
 from fastapi import APIRouter, File, HTTPException, UploadFile
+from pydantic import ValidationError
 from sqlalchemy.orm import joinedload
 from sqlmodel import select
 
 from app.constants import NOTEBOOK_FILE_EXTENSION, PROFILE_FILE_EXTENSION
 from app.dependencies import DatabaseSession
-from app.exceptions import ElementNotFoundException, UnsupportedTaxonomyException
+from app.exceptions import ElementNotFoundException, InvalidProfileException
 from app.models.api_model import (
     CodeNode,
     MetaInstructionNode,
@@ -18,10 +19,7 @@ from app.models.sql_model import MetaInstruction, Profile
 from app.service.notebook import convert_to_profiles
 from app.settings import get_settings
 from app.utils.file_helper import check_files, get_file_contents
-from app.utils.save_notebook_sql import (
-    is_steps_taxonomy_supported,
-    save_notebook_as_sql,
-)
+from app.utils.save_notebook_sql import save_profiles
 
 router = APIRouter()
 settings = get_settings()
@@ -45,7 +43,8 @@ def build_profile_nodes(profile: Profile) -> ProfileNodes:
             algorithm_family=instruction.algorithm_family,
             algorithm_name=instruction.algorithm_name,
             metric=instruction.metric,
-            action=instruction.action,
+            data_action=instruction.data_action,
+            composite_action=instruction.composite_action,
             codes=[
                 CodeNode(id=code.id, content=code.content) for code in instruction.codes
             ],
@@ -95,16 +94,13 @@ async def import_multiple_profile(
         profile_files, expected_file_extension=PROFILE_FILE_EXTENSION
     )
     for profile_file_content in profile_file_contents:
-        profile = JsonProfile.model_validate_json(profile_file_content)
-        if not is_steps_taxonomy_supported(profile):
-            raise UnsupportedTaxonomyException()
+        try:
+            profile = JsonProfile.model_validate_json(profile_file_content)
+        except ValidationError as exc:
+            raise InvalidProfileException() from exc
         all_profiles_to_import.append(profile)
 
-    for profile in all_profiles_to_import:
-        # TODO ymu : SQL queries in a loop is horrible for performance, will fix this later
-        save_notebook_as_sql(project_id, profile, session)
-    session.commit()
-    return [profile.name for profile in all_profiles_to_import]
+    return save_profiles(project_id, all_profiles_to_import, session)
 
 
 @router.get("/api/projects/{project_id}/kaggle/competitions")

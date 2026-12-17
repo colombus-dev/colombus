@@ -5,11 +5,16 @@ REQUEST_TIMEOUT_SECONDS = 60 * 3
 QUERY_TIMEOUT_SECONDS = 30
 
 
-__TMP_ENCODING_MAPPING = {
+DEFAULT_STEP = "Other"
+
+STEP_CODES_BY_NAME = {
     "Data Collection": "a",
     "Data Preparation": "b",
     "Data Modeling": "c",
     "Model Deployment": "g",
     "Model Evaluation": "h",
     "Save Results": "l",
+    DEFAULT_STEP: "o",
 }
+
+STEPS = list(STEP_CODES_BY_NAME.keys())

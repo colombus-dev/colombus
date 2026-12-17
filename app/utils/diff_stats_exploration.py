@@ -5,7 +5,7 @@ from typing import Sequence
 import pandas as pd
 from pydantic import BaseModel
 
-from app.constants import __TMP_ENCODING_MAPPING
+from app.constants import STEP_CODES_BY_NAME
 
 
 class ResultMatch(BaseModel):
@@ -38,8 +38,8 @@ def get_frequent_patterns_matrix(
             if profile_id_1 == profile_id_2:
                 continue
             profile_steps_2 = list(profile_steps_2_iter)
-            elem_a = "".join(__TMP_ENCODING_MAPPING[pe[1]] for pe in profile_steps_1)
-            elem_b = "".join(__TMP_ENCODING_MAPPING[pe[1]] for pe in profile_steps_2)
+            elem_a = "".join(STEP_CODES_BY_NAME[pe[1]] for pe in profile_steps_1)
+            elem_b = "".join(STEP_CODES_BY_NAME[pe[1]] for pe in profile_steps_2)
             seq_match = SequenceMatcher(None, elem_a, elem_b, autojunk=False)
             all_comb_results.append(
                 Result(

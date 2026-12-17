@@ -24,12 +24,26 @@ class UnsupportedFilesException(HTTPException):
         )
 
 
+class InvalidProfileException(HTTPException):
+    def __init__(self) -> None:
+        super().__init__(
+            status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid profile."
+        )
+
+
+class ProfileExistsException(HTTPException):
+    def __init__(self, names: list[str]) -> None:
+        super().__init__(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=f"Profile name already used: {', '.join(names)}",
+        )
+
+
 class UnsupportedTaxonomyException(HTTPException):
-    def __init__(self, allowed_taxonomies: list[str] | None = None) -> None:
-        detail = "Unsupported taxonomy."
-        if allowed_taxonomies:
-            formatted_taxonomies = "\n".join(f"• {t}" for t in allowed_taxonomies)
-            detail += f"\n\nExpected values:\n{formatted_taxonomies}"
+    def __init__(self, allowed_taxonomies: list[str]) -> None:
+        detail = (
+            f"Unsupported taxonomy. Expected values: {', '.join(allowed_taxonomies)}"
+        )
         super().__init__(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=detail,
