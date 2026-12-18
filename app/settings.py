@@ -32,6 +32,7 @@ class Settings(BaseSettings):
     db_name: str = Field()
 
     flink_gateway_api_url_prefix: str = ""
+    vespucci_parser_api_url_prefix: str = Field()
     ml_profiler_api_url_prefix: str = ""
     google_client_id: str = Field()
 
