@@ -1,9 +1,10 @@
+import logging
 from enum import Enum
 from typing import Any, Generator
 
 import httpx
-from fastapi import HTTPException
 import ujson
+from fastapi import HTTPException
 from pydantic import BaseModel
 
 from app.exceptions import (
@@ -104,29 +105,33 @@ async def convert_to_profiles(
 
     if not list_of_notebooks:
         return []
-    async with httpx.AsyncClient(
-        base_url=settings.ml_profiler_api_url_prefix
-    ) as client:
-        # TODO ymu: maybe create a shared client once at startup using fast API's lifespan for ex
+    if not settings.is_ml_profiler_enabled:
+        raise MlProfilerDisabledException()
+    try:
+        async with httpx.AsyncClient(
+            base_url=settings.ml_profiler_api_url_prefix
+        ) as client:
+            # TODO ymu: maybe create a shared client once at startup using fast API's lifespan for ex
 
-        list_of_notebook_information = await get_notebooks_information(
-            list_of_notebooks, parser_name
-        )
+            list_of_notebook_information = await get_notebooks_information(
+                list_of_notebooks, parser_name
+            )
 
-        response = await client.post(
+            response = await client.post(
                 "/v2/profile",
                 params={
-                "list_of_notebooks": [
+                    "list_of_notebooks": [
                         notebook_info.model_dump_json()
                         for notebook_info in list_of_notebook_information
                     ],
                     "profiler": profiler.value,
-                "taxonomy": taxonomy.value,
-            },
+                    "taxonomy": taxonomy.value,
+                },
                 timeout=ML_PROFILER_API_TIMEOUT,
             )
 
             response.raise_for_status()
+
     except httpx.HTTPStatusError as exc:
         if exc.response.status_code < 500:
             raise HTTPException(
