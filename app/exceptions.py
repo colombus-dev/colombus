@@ -31,6 +31,21 @@ class InvalidProfileException(HTTPException):
         )
 
 
+class InvalidNotebookException(HTTPException):
+    def __init__(self) -> None:
+        super().__init__(
+            status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid notebook."
+        )
+
+
+class NotebookParserUnavailableException(HTTPException):
+    def __init__(self) -> None:
+        super().__init__(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail="Notebook parser is unavailable. Check that the service is running.",
+        )
+
+
 class ProfileExistsException(HTTPException):
     def __init__(self, names: list[str]) -> None:
         super().__init__(

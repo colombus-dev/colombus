@@ -8,9 +8,11 @@ from fastapi import HTTPException
 from pydantic import BaseModel, ValidationError
 
 from app.exceptions import (
+    InvalidNotebookException,
     InvalidProfileException,
     MlProfilerDisabledException,
     MlProfilerUnavailableException,
+    NotebookParserUnavailableException,
 )
 from app.models.api_model import Profile
 from app.models.parser import ParserFunction, ParserSubgraph
@@ -69,18 +71,40 @@ class NotebookCellIterator:
                     yield cell
 
 
+def read_source_code(file_content: bytes) -> str:
+    try:
+        cells = NotebookCellIterator(file_content.decode("utf8"))
+        return "\n".join(cell["source"] for cell in cells)
+    except (ValueError, KeyError, TypeError) as exc:
+        raise InvalidNotebookException() from exc
+
+
+async def parse_source_code(source_code: str, parser_name: ParserFunction):
+    try:
+        return await get_parser(parser_name).parse_code(source_code)
+    except httpx.HTTPStatusError as exc:
+        if exc.response.status_code < 500:
+            raise InvalidNotebookException() from exc
+        logger.exception("Notebook parser returned a server error")
+        raise NotebookParserUnavailableException() from exc
+    except httpx.HTTPError as exc:
+        logger.exception("Notebook parser is unreachable")
+        raise NotebookParserUnavailableException() from exc
+    except SyntaxError as exc:
+        raise InvalidNotebookException() from exc
+    except ValidationError as exc:
+        logger.exception("Notebook parser returned an unexpected answer")
+        raise NotebookParserUnavailableException() from exc
+
+
 async def get_notebooks_information(list_of_notebooks, parser_name):
     "Parses notebooks given a parser and put all needed information for profiling in a single object"
 
     list_of_notebook_information = []
 
     for notebook in list_of_notebooks:
-        file_content = await notebook.read()
-        source_code = "\n".join(
-            c["source"] for c in NotebookCellIterator(file_content.decode("utf8"))
-        )
-
-        parser_model = await get_parser(parser_name).parse_code(source_code)
+        source_code = read_source_code(await notebook.read())
+        parser_model = await parse_source_code(source_code, parser_name)
 
         notebook_information = NotebookInformation(
             name=notebook.filename,
