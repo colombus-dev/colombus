@@ -40,7 +40,7 @@ docker compose -f docker-compose.prod.yml up -d
 
 ## Configuration (.env)
 
-The application works out-of-the-box with the default settings provided in `.env.sample`.
+The application works out-of-the-box with the default settings provided in `.env.sample.dev` (development) and `.env.sample.prod` (production).
 If you do not configure optional external services, their corresponding features will simply be disabled in the UI.
 
 ### Kaggle Integration (Optional)
